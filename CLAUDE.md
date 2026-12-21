@@ -1,0 +1,174 @@
+# Padel Shot Tracker — Project Brief
+
+> This file is the shared memory for the project. Claude (chat) is the **planner** and Claude Code is the **coder**. Keep this file up to date: when a step is finished or a decision changes, update the "Status" and "Decision log" sections.
+
+---
+
+## 1. Why this project exists
+
+- Owner: Computer Science student (GUC Cairo, semesters 5–7 at GIU Berlin until 22 Jan 2027, then back in Egypt for the thesis and the last semesters).
+- Career goal: **AI/ML engineering with an edge-AI (embedded) angle**, targeting jobs in **Germany** first, **Saudi Arabia (Jeddah)** second, USA later.
+- This is the **flagship portfolio project**: it proves sensors + embedded + ML on a real device + honest testing, built around a sport the owner actually plays (padel).
+- Possible extension later (thesis level): a court camera system that tracks ball/players and combines with the wristband.
+
+## 2. What we are building
+
+A wristband worn on the **hitting wrist** that:
+1. Reads motion data (accelerometer + gyroscope) at 100 Hz.
+2. Detects the moment of each shot.
+3. Classifies the shot type with a small neural network **running on the device**.
+4. Shows the shot on the screen and sends stats to a phone app over Bluetooth.
+
+**Shot classes (v1):** `FOREHAND`, `BACKHAND`, `VOLLEY`, `SMASH`, `LOB`.
+Later candidates: `BANDEJA`, `VIBORA`, wall shots. Volleys are expected to be the hardest class (known from wrist-sensor research) — document this honestly.
+
+## 3. Roles and working rules
+
+| Who | Does what |
+|---|---|
+| **Owner** | Plays, records data, labels shots, runs tests, reports results back. |
+| **Claude (chat)** | The brain: plans each step, explains concepts, reviews results, decides next step, updates this brief. |
+| **Claude Code** | The coder: writes and runs firmware, Python scripts, the app; keeps the repo clean; reports what it did. |
+
+Rules:
+- **One step at a time.** Finish a step, report how it went (what worked, what failed, numbers), then plan the next one.
+- Claude Code should **not jump ahead** to later phases unless asked.
+- Every step ends with something **testable** and a short note in `docs/log.md`.
+- Prefer simple, readable code with comments; the owner is learning embedded + ML from zero.
+
+## 4. Hardware
+
+| Item | Why | Where | Approx. price |
+|---|---|---|---|
+| **M5StickS3** (M5Stack, model **K150**) | Main device: ESP32-S3, 8 MB flash, 8 MB PSRAM, BMI270 IMU (±16 g, ±2000 °/s), 250 mAh battery, 1.14" LCD, Grove port, Bluetooth LE + Wi-Fi. Size 48 × 24 × 15 mm, 20 g, magnetic back. | Reichelt (in stock, 1–2 days): https://www.reichelt.com/de/en/shop/product/sticks3_esp32-s3_iot_development_kit-441238 · Amazon.de: https://www.amazon.de/dp/B0GT7N11B4 · OpenELAB (pre-order): https://openelab.io/products/m5sticks3-esp32s3-mini-iot-dev-kit | €25–29 |
+| **Adafruit LSM6DSO32** (STEMMA QT, product 4692) | Backup sensor: accelerometer up to **±32 g** (gyro still ±2000 °/s). Only used if the week-1 test shows clipping. | Electrokit: https://electrokit.com/en/rorelsegivare-6dof-lsm6dso32 | ~€12 |
+| **Qwiic/STEMMA QT ↔ Grove cable** (100 mm) | Connects the LSM6DSO32 to the StickS3 Grove port, no soldering. | Berrybase: https://www.berrybase.de/en/sparkfun-qwiic-grove-adapter-cable-100mm | ~€2 |
+| USB-C **data** cable | Programming + charging (not included with the StickS3). | — | — |
+| Velcro straps (15–20 mm) ×2, wrist sweatband | Mounting. | — | — |
+| 3M VHB tape (19 mm), old plastic card | Mounting plate (see §5). | — | — |
+| Phone tripod with clamp | Filming sessions for labeling. | — | — |
+
+Notes:
+- The older **M5StickC Plus2** (and its watch kit) is **discontinued**; StickS3 is its official successor.
+- The LSM6DSO32 board is about 25 × 18 mm.
+
+## 5. Mounting (decided)
+
+- **Do not** super-glue the device.
+- Cut a **64 × 32 mm plate** from an old plastic card. Two slits (strap width + 2 mm long, 3 mm wide, 4 mm from each short edge).
+- Clean with isopropyl alcohol; stick the StickS3 to the plate with **40 × 19 mm of 3M VHB tape**; leave USB-C, Grove port and buttons free. Cure 24 h (full strength ~72 h).
+- Thread the strap through the slits, wear over a sweatband, add a narrow **safety velcro strap** over the device.
+- **Fixed orientation forever** (e.g. USB-C toward the elbow, on the back of the hitting wrist). Changing orientation changes the data.
+- Removal: dental floss under the device, clean residue with alcohol.
+
+## 6. Owner's laptop (Windows)
+
+- Arduino IDE, VS Code, Git installed.
+- Python **3.14.6** managed by **uv** (`~/.local/bin`). Only `python3.14` is on PATH; run `uv python install 3.14 --default` to get `python`.
+- Use **uv projects** for Python work (`uv init`, `uv add numpy pandas matplotlib torch ...`).
+- Firmware: Arduino IDE or PlatformIO with the **M5Unified** + **M5GFX** libraries (official StickS3 docs).
+
+## 7. Technical specification (v1)
+
+### Data format
+- Sample rate: **100 Hz**, 6 channels: `ax, ay, az` (g), `gx, gy, gz` (°/s), stored as int16 or float.
+- Session file: `data/raw/session_XX.csv` with columns
+  `t_ms, ax, ay, az, gx, gy, gz, imu` (`imu` = `bmi270` or `lsm6dso32`).
+- Data rate ≈ 1.2 KB/s ≈ **4.3 MB per hour** (fits in 8 MB flash, or stream over Wi-Fi/BLE).
+- Each session starts with a **sync tap**: 3 sharp taps on the device in front of the camera (visible on video and as 3 spikes) to align video and sensor time.
+- Filming: phone behind the owner, high (2–2.5 m) in a back corner of their half, whole half-court + net in frame, 1080p 60 fps, Do Not Disturb on.
+- Labels: `data/labels/session_XX_labels.csv` with columns
+  `shot_time_ms, shot_type, notes` (time relative to the sync tap).
+- Keep a `data/sessions.md` with date, court, partner, duration, notes.
+
+### Shot detection
+- Compute acceleration magnitude; detect peaks above a threshold (tune on real data).
+- Cut a **1.0 s window**: 0.5 s before + 0.5 s after the peak → **100 × 6** input per example.
+
+### Model
+- Baseline first: simple features + Random Forest / logistic regression (to have a reference number).
+- Main model: small **1D CNN** in PyTorch (Conv → Conv → Dense → 5 softmax outputs).
+- Split **by session** (not by shot): ~70% train / 15% validation / 15% test.
+- Report: accuracy, per-class precision/recall, **confusion matrix**.
+- Target: **~85%+ accuracy on a session the model has never seen** (similar wrist-sensor research reports ~88–91%).
+
+### On-device
+- Quantize to **int8** (TFLite Micro or ESP-DL), target model size **< 100 KB**, prediction **< 50 ms** after impact, sensor keeps sampling at 100 Hz.
+- Show the predicted shot on the LCD.
+
+### Phone app
+- BLE link; per-match summary: shot counts per type, per set; smash power trend across sets.
+- Flutter (one codebase Android + iPhone) or a simple web app.
+
+## 8. Roadmap (step by step)
+
+| # | Step | When | Done when |
+|---|---|---|---|
+| 1 | Order hardware | now | Everything ordered, delivery before 22 Jan |
+| 2 | Laptop setup | while waiting | Arduino/PlatformIO + M5Unified compile a blank sketch; uv Python project created |
+| 3 | First contact + clipping test | week 1 | Live plot of 6 values; 10 full-power smashes checked for flat tops at ±16 g → decide if LSM6DSO32 is needed |
+| 4 | Data logger + battery test | weeks 3–4 | A full session saved to CSV; battery lasts a 90-min match (else: screen off / log locally / extra battery) |
+| 5 | Collect + label data | month 2 | 100+ examples per shot type from several sessions, labeled via video |
+| 6 | Shot detection | month 3 | Windows cut automatically, checked against labels |
+| 7 | Train model on laptop | month 3 | Baseline + 1D CNN trained, results logged |
+| 8 | Test on unseen session | month 3 | Confusion matrix; weak classes identified; more data collected if needed |
+| 9 | On-device AI | months 4–5 | int8 model runs live on the StickS3 |
+| 10 | Phone app | months 5–6 | Match summary on the phone via BLE |
+| 11 | Final tests | month 6 | Checklist in §9 passed |
+| 12 | Portfolio | month 6 | README, demo video, results write-up |
+
+Expected effort: **8–10 h per week**.
+
+## 9. Final test checklist
+
+- [ ] Accuracy on a brand-new session ≥ 85% (report per class)
+- [ ] No clipping on hard smashes (peaks below sensor limit)
+- [ ] Battery lasts a full match (≥ 90 min)
+- [ ] Prediction speed < 50 ms
+- [ ] Tested on a second player
+- [ ] Known limits written down (e.g. volleys vs backhands)
+
+## 10. Suggested repo structure
+
+```
+padel-shot-tracker/
+├── CLAUDE.md            # this file
+├── firmware/            # StickS3 code (Arduino/PlatformIO)
+├── data/
+│   ├── raw/             # session CSVs (not huge; consider git-lfs or .gitignore)
+│   ├── labels/
+│   └── sessions.md
+├── ml/                  # uv project: loading, detection, training, evaluation
+├── app/                 # phone app
+└── docs/
+    ├── log.md           # short note after every step
+    └── results.md
+```
+
+## 11. Open risks
+
+- **Clipping:** BMI270 tops out at ±16 g; hard smashes may exceed it → LSM6DSO32 backup (accelerometer only; gyro still ±2000 °/s).
+- **Battery:** 250 mAh may not last a full match with streaming.
+- **Similar shots** (volley/backhand, bandeja/víbora) are hard to separate from the wrist.
+- **Generalisation:** model must work on new sessions and ideally other players → collect varied data.
+- **Mount slipping** corrupts data → VHB plate + safety strap + sweatband, fixed orientation.
+
+## 12. Status
+
+- **Step 1 done (21 Dec 2026):** M5StickS3 ordered from Amazon, arriving ~29 Dec. Straps, sweatband, VHB tape and alcohol bought locally. Programming cable: the owner's PS5 controller cable (USB-A to USB-C, carries data).
+- **LSM6DSO32 + Grove cable NOT ordered yet:** decide after the clipping test (step 3). If needed, order from Electrokit + Amazon by ~5 Jan 2027 so they arrive before 22 Jan.
+- **Step 2 done (21 Dec 2026):** python works, repo + folders created, arduino-cli + M5Stack core 3.3.10 + M5Unified 0.3.1 installed, FQBN `m5stack:esp32:m5stack_sticks3`, `firmware/hello_sticks3` compiles, `ml/` uv project ready. Details in `docs/log.md`.
+- **Current step:** waiting for the StickS3 (~29 Dec).
+- Next: step 3 — first contact + clipping test. First check/set the BMI270 accel range to ±16 g (M5Unified may default to ±8 g).
+
+## 13. Decision log
+
+- Dec 2026: Specialization = AI/ML engineering with edge-AI angle.
+- Dec 2026: Project = padel shot tracker; wristband instead of racket (racket mount could get damaged).
+- Dec 2026: Board = M5StickS3 (Plus2 discontinued).
+- Dec 2026: Mount = plastic plate + VHB tape + velcro; no super glue.
+- Dec 2026: Workflow = Claude plans, Claude Code codes, one step at a time.
+- 21 Dec 2026: Backup sensor (LSM6DSO32) postponed until the clipping test shows it is needed.
+- Dec 2026: Filming angle = behind the owner, high (2–2.5 m) in a back corner of their half; 1080p 60 fps; 3 sharp taps on the device in view of the camera as sync at the start of each session.
+- 21 Dec 2026: Toolchain = arduino-cli + M5Stack core + M5Unified; Python in `ml/` via uv.
+- 21 Dec 2026: Raw session CSVs and videos are git-ignored (backed up separately); labels and code are tracked.

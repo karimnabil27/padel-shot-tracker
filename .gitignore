@@ -1,0 +1,44 @@
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+.pytest_cache/
+*.egg-info/
+
+# ---------- Arduino / PlatformIO / ESP32 builds ----------
+build/
+.pio/
+*.bin
+*.elf
+*.hex
+*.map
+firmware/**/build/
+
+# ---------- Data ----------
+# Raw sensor sessions can get big (~4 MB per hour of play), so they stay out of git.
+# Back them up separately (e.g. cloud drive). Keep the folder itself via .gitkeep.
+data/raw/*
+!data/raw/.gitkeep
+# Trained model files and big exports
+*.pt
+*.pth
+*.tflite
+*.onnx
+*.npz
+*.h5
+
+# ---------- Videos (session recordings for labelling) ----------
+*.mp4
+*.mov
+*.MOV
+*.avi
+*.mkv
+
+# ---------- Editors / OS ----------
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
