@@ -35,6 +35,7 @@ Rules:
 - Claude Code should **not jump ahead** to later phases unless asked.
 - Every step ends with something **testable** and a short note in `docs/log.md`.
 - Prefer simple, readable code with comments; the owner is learning embedded + ML from zero.
+- **Commits: no AI attribution.** Do not add `Co-Authored-By: Claude` (or any other AI credit line) to commit messages or PR descriptions in this repo — it is a personal portfolio repo.
 
 ## 4. Hardware
 
