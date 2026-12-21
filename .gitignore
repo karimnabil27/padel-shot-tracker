@@ -36,6 +36,10 @@ data/raw/*
 *.avi
 *.mkv
 
+# ---------- Personal notes (not part of the project) ----------
+Padel Shot Tracker Plan*.mp4
+voiceover_script.txt
+
 # ---------- Editors / OS ----------
 .vscode/
 .idea/
