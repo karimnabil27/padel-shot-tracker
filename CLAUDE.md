@@ -160,7 +160,8 @@ padel-shot-tracker/
 - **LSM6DSO32 + Grove cable NOT ordered yet:** decide after the clipping test (step 3). If needed, order from Electrokit + Amazon by ~5 Jan 2027 so they arrive before 22 Jan.
 - **Step 2 done (21 Dec 2026):** python works, repo + folders created, arduino-cli + M5Stack core 3.3.10 + M5Unified 0.3.1 installed, FQBN `m5stack:esp32:m5stack_sticks3`, `firmware/hello_sticks3` compiles, `ml/` uv project ready. Details in `docs/log.md`.
 - **Current step:** waiting for the StickS3 (~29 Dec).
-- Next: step 3 — first contact + clipping test. First check/set the BMI270 accel range to ±16 g (M5Unified may default to ±8 g).
+- **Step 3 prep done (21 Dec 2026):** `firmware/imu_stream` (±16 g / ±2000 °/s set via BMI270 registers — M5Unified can't; 100 Hz hardware timer; peak |a| on screen, button A resets) compiles; `ml/tools/live_plot.py` (live plot, CLIP flag, save with `s`) tested on demo data; checklist in `docs/step3_clipping_test.md`.
+- Next: step 3 on the device — upload, gravity check (~1.00 g at rest), 10 shadow swings + 10 full-power smashes, check flat tops, decide on LSM6DSO32.
 
 ## 13. Decision log
 
@@ -173,3 +174,4 @@ padel-shot-tracker/
 - Dec 2026: Filming angle = behind the owner, high (2–2.5 m) in a back corner of their half; 1080p 60 fps; 3 sharp taps on the device in view of the camera as sync at the start of each session.
 - 21 Dec 2026: Toolchain = arduino-cli + M5Stack core + M5Unified; Python in `ml/` via uv.
 - 21 Dec 2026: Raw session CSVs and videos are git-ignored (backed up separately); labels and code are tracked.
+- 21 Dec 2026: BMI270 range set by writing its registers directly (M5Unified has no API and assumes ±8 g); accel values ×2 to correct the library's scaling. Sensor ODR 200 Hz, read at 100 Hz.

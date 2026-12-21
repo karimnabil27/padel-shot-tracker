@@ -42,3 +42,46 @@ cd ml; uv run python main.py
 
 ### Next
 Step 3 (when the StickS3 arrives): upload this sketch, live-plot the 6 values, clipping test with 10 full-power smashes.
+
+---
+
+## 2026-12-21 — Step 3 prep (tools ready, nothing uploaded)
+
+The StickS3 hasn't arrived yet, so this prepares everything for the clipping test.
+Checklist: [`docs/step3_clipping_test.md`](step3_clipping_test.md).
+
+### What was done
+1. **Checked the M5Unified BMI270 driver (0.3.1).** It has **no function to set the range**. It never writes the range
+   registers, so the chip stays at its power-on default of **±8 g**. The library also converts raw counts to g
+   *assuming* ±8 g (`aRes = 8/32768`). The gyro is ±2000 °/s by default and the library assumes that, so the gyro is fine.
+   This confirms the Step 2 suspicion: the hello sketch would have "clipped" at 8 g.
+2. **Firmware `firmware/imu_stream/`**
+   - After `M5.begin()`, it writes the BMI270 registers directly over the internal I2C bus (address 0x69, falls back to 0x68):
+     `ACC_RANGE (0x41) = 0x03` (±16 g), `GYR_RANGE (0x43) = 0x00` (±2000 °/s),
+     `ACC_CONF (0x40) = 0xA9`, `GYR_CONF (0x42) = 0xE9` (200 Hz sensor rate, so every 100 Hz read gets a fresh sample).
+     Then it reads the range back; the screen shows a green "OK" or a red "RANGE NOT SET!".
+   - It multiplies the library's accel values by **2** (16/8) to fix the library's ±8 g assumption. Gyro is unchanged.
+   - **100 Hz from a hardware timer**: the ISR only counts ticks and `loop()` takes one sample per tick. Missed
+     10 ms slots are counted as `late` on the screen (should stay 0).
+   - Serial CSV `t_ms,ax,ay,az,gx,gy,gz` (g, °/s), 115200 baud. Lines starting with `#` are status; sending `i` reprints them.
+   - Screen: peak |a|, current |a|, max single-axis value, a `CLIP?` warning at ≥ 15.8 g, and button A resets the peak.
+   - Compiles: **593 KB (17 %) flash, 26.6 KB (8 %) RAM**. No warnings from our code (the board package's
+     `pins_arduino.h` prints some macro-redefinition warnings — harmless, not ours).
+3. **Plotter `ml/tools/live_plot.py`**
+   - Auto-finds the StickS3 port (Espressif USB id 0x303A), or `--port COMx`. Shows the last 5 s of all 6 channels at ~20 fps.
+   - Red lines at ±16 g. Any accel axis within 0.2 g of 16 g → red x, red `CLIP!` title, console message, and a clip counter.
+   - Key **s** starts/stops recording to `data/raw/test_YYYYMMDD_HHMM.csv` (columns `t_ms,ax,ay,az,gx,gy,gz,imu`,
+     `imu=bmi270`, as in CLAUDE.md §7). **c** clears the clip counter, **q** quits (saves if recording).
+   - `--demo` makes fake data (swings, some over 16 g) to try it without the device.
+   - **Tested offline** with the demo data: parsing, the clip threshold (15.79 no / 15.80 yes, one count per episode),
+     ~100.2 Hz, the saved CSV format, and the plot drawing. Not tested with real serial data yet (no device).
+
+### Problems / notes
+- The ±16 g fix depends on M5Unified's internal ±8 g assumption. If a future M5Unified version sets the range itself,
+  the ×2 would double-count. The gravity check catches this: lying still must read ~1.00 g. Don't update M5Unified without re-checking.
+- The live recording needs the USB cable plugged in, so the recorded smashes are tethered (taped cable, laptop close).
+  Untethered on court, the device screen still shows the peaks, but there's no recording.
+  Logging on the device itself is Step 4.
+
+### Next
+When the StickS3 arrives: follow `docs/step3_clipping_test.md`, report the peak numbers, then decide on the LSM6DSO32 (order by ~5 Jan 2027 if needed).
