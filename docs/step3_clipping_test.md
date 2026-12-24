@@ -49,7 +49,7 @@ The plotter and `arduino-cli monitor` can't use the port at the same time — cl
 - [ ] Save 10 s lying still, then check the timing: the `t_ms` steps should be ~10 ms
   (100 Hz).
 
-## C. The test
+## C. The test (no cable)
 
 Mount the device with the **A173 watch strap** (CLAUDE.md §5), **USB-C toward the elbow, back of the
 hitting wrist**. Keep this orientation forever.
@@ -60,30 +60,21 @@ hitting wrist**. Keep this orientation forever.
   screen and button A reachable.
 - [ ] Shake your wrist hard: the device must not slide or rattle.
 
-The data only reaches the laptop over the USB cable, so for the recorded part
-the cable stays plugged in. Tape it along the forearm with slack, keep the laptop
-close, and make sure nobody is in swing range.
+**Never swing with the USB cable attached.** It can catch, hit you or pull the laptop down. The device
+runs on its battery and shows the numbers on its own screen. Nothing is recorded, and the decision
+doesn't need a recording. Make sure nobody is in swing range.
 
-- [ ] **1. Baseline — 10 shadow swings** (no ball, normal forehand / backhand / smash motions)
-  - press A on the device, press **s** in the plotter,
-  - do 10 swings with ~3 s between them, press **s** again to save,
-  - write down **`max axis`** from the device screen.
-- [ ] **2. 10 full-power smashes** (device strapped on, as hard as in a match)
-  - press A, press **s**, do 10 smashes with ~3 s between them, press **s** to save,
-  - write down **`max axis`** and whether `CLIP?` appeared on the screen.
-- [ ] **3. Check for flat tops** in the smash file
-  - live: a red **x** on the plot and `CLIP!` in the title = an axis within 0.2 g of 16 g,
-  - from the saved file (from the `ml/` folder, put in your file name):
-    ```powershell
-    uv run python -c "import pandas as pd; d=pd.read_csv('../data/raw/test_YYYYMMDD_HHMM.csv'); a=d[['ax','ay','az']].abs(); print('max per axis (g):'); print(a.max()); print('samples >= 15.8 g:', int((a>=15.8).any(axis=1).sum()))"
-    ```
-  - a **flat top** = 2 or more samples in a row stuck at ~16.0 g on the same axis.
+- [ ] **1. Battery check:** unplug the cable, leave the device on the table for 10 s and watch `late:`.
+  If it keeps climbing, samples are being missed: a CLIP still counts, but a `max axis` below 16 g
+  doesn't prove the smash stayed under the limit. Report it.
+- [ ] **2. Baseline — 10 shadow swings** (no ball, normal forehand / backhand / smash motions)
+  - press button A (blue, on the front), do the 10 swings, write down **`max axis`**.
+- [ ] **3. 10 full-power smashes** (as hard as in a match; with a ball if you are on court)
+  - press button A before **each** smash,
+  - after each one, write down **`max axis`** and whether `CLIP?` appeared.
 
-Optional, on court without the laptop: the device runs on its battery and still
-shows `max axis` and `CLIP?` on screen. Read `max axis` after each smash (and press A
-between them). There's no recording, but you get the peaks from real smashes with a ball.
-**Watch `late:` here.** If it climbs, samples are being missed and `max axis` may be too low
-(see `docs/log.md`, 24 Dec 2026).
+A **flat top** (2 or more samples in a row stuck at ~16.0 g on one axis) can only be seen in a recording.
+That comes later, when the device saves the data itself (step 4).
 
 ## D. Decide
 
@@ -95,11 +86,11 @@ title shows peak |a| too, so don't use that number for the decision.
 |---|---|---|
 | `max axis` always < 14 g, no CLIP | BMI270 is enough | Don't order the LSM6DSO32 |
 | `max axis` 14–15.8 g | Close to the limit; real match smashes could go higher | Probably order it (≈ €14) |
-| Any CLIP / flat top | Clipping | Order the LSM6DSO32 + Grove cable by ~5 Jan 2027 |
+| Any CLIP | Clipping | Order the LSM6DSO32 + Grove cable by ~5 Jan 2027 |
 
 ## E. Report back
 
-- [ ] The numbers from C.1 and C.2 (`max axis`), CLIP yes/no, flat tops yes/no.
-- [ ] The saved file names in `data/raw/` (they are git-ignored — back them up).
-- [ ] Anything odd: `late:` above 0, wrong gravity reading, upload trouble.
+- [ ] The `max axis` numbers from C.2 and C.3, and CLIP yes/no for each smash.
+- [ ] Did `late:` keep climbing on battery (C.1)?
+- [ ] Anything odd: wrong gravity reading, upload trouble.
 - [ ] Add a short note in `docs/log.md`.

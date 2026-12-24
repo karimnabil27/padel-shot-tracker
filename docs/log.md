@@ -142,4 +142,9 @@ Check on the device: green line on screen, button A reset, tilt test. Then secti
 - Qwiic–Grove cable, Berrybase: €1.90, **out of stock**. Another shop is needed (same cable: SparkFun PRT-15109 or Adafruit 4528).
 
 ### Next
-Order the sensor + cable, and record a few smashes with the plotter connected to see the flat top.
+Order the sensor + cable (after the planner confirms).
+
+### Correction: the test is now cable-free
+The checklist asked for full smashes with the USB cable taped to the arm. That is unsafe and not realistic, so
+section C now runs on battery and uses the numbers on the device's screen. Flat tops will be checked once the
+device can save data itself (step 4). First thing to check on battery: whether `late:` keeps climbing.

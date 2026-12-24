@@ -172,7 +172,7 @@ padel-shot-tracker/
 - **Watch strap ordered (22 Dec 2026):** M5Stack Stick Watch Accessory Kit (A173). Test the fit with the StickS3 when both have arrived.
 - **Step 3 prep done (21 Dec 2026):** `firmware/imu_stream` (±16 g / ±2000 °/s set via BMI270 registers — M5Unified can't; 100 Hz hardware timer; peak |a| on screen, button A resets) compiles; `ml/tools/live_plot.py` (live plot, CLIP flag, save with `s`) tested on demo data; checklist in `docs/step3_clipping_test.md`.
 - **StickS3 arrived; step 3 sections A + B run (24 Dec 2026):** `imu_stream` uploaded (COM4). Measured: ±16 g / ±2000 °/s confirmed, 1.014 g at rest, 10.000 ms mean sample spacing, live plotter connected. Known issue: samples are missed while nothing reads the USB port (see `docs/log.md`).
-- **Current step:** step 3, section C — first smash clipped; still to do: record smashes with the plotter connected, check flat tops, order the LSM6DSO32.
+- **Current step:** step 3, section C — first smash clipped; still to do: check `late` on battery, read `max axis` for a few more smashes from the screen, order the LSM6DSO32. Flat tops get checked from a recording in step 4.
 
 ## 13. Decision log
 
@@ -190,3 +190,4 @@ padel-shot-tracker/
 - 21 Dec 2026: Raw session CSVs and videos are git-ignored (backed up separately); labels and code are tracked.
 - 21 Dec 2026: BMI270 range set by writing its registers directly (M5Unified has no API and assumes ±8 g); accel values ×2 to correct the library's scaling. Sensor ODR 200 Hz, read at 100 Hz.
 - 24 Dec 2026: Clipping decision uses `max axis` (largest single-axis value), not `PEAK |a|`, because each axis clips separately at 16 g.
+- 24 Dec 2026: No swinging with the USB cable attached (unsafe). The clipping test runs on battery and is read from the device's screen.
