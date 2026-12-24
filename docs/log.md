@@ -124,3 +124,22 @@ itself (section C) is **not done yet**.
 
 ### Next
 Check on the device: green line on screen, button A reset, tilt test. Then section C (10 shadow swings + 10 full-power smashes).
+
+---
+
+## 2026-12-24 — Step 3: first clipping result
+
+**A full-power smash clipped at ±16 g**, with the device strapped tightly to the wrist and without hitting a ball.
+
+- **Source:** the owner's observation. There is no recording: the plotter had lost its USB connection
+  and had logged no clips before that. The exact `max axis` value was not noted.
+- **Not done yet:** the full protocol in section C (10 shadow swings + 10 smashes) and the flat-top check in a saved file.
+- **Meaning:** the BMI270 range is too small for hard smashes, and ball contact may push the peak higher.
+  By the decision table, any clip = order the LSM6DSO32 (±32 g). Waiting for the owner/planner to confirm and order.
+
+### Availability (checked 24 Dec 2026)
+- LSM6DSO32, Electrokit: 199 SEK incl. VAT, **2 in stock**, about 1–3 working days (delivery time to Germany not stated).
+- Qwiic–Grove cable, Berrybase: €1.90, **out of stock**. Another shop is needed (same cable: SparkFun PRT-15109 or Adafruit 4528).
+
+### Next
+Order the sensor + cable, and record a few smashes with the plotter connected to see the flat top.

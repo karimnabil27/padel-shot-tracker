@@ -167,12 +167,12 @@ padel-shot-tracker/
 ## 12. Status
 
 - **Step 1 done (21 Dec 2026):** M5StickS3 ordered from Amazon, arriving ~29 Dec. Still to buy locally: 1 narrow velcro strap (15–20 mm) and a wrist sweatband. VHB tape, alcohol and plastic card only needed if the A173 clip doesn't fit. Programming cable: the owner's PS5 controller cable (USB-A to USB-C, carries data).
-- **LSM6DSO32 + Grove cable NOT ordered yet:** decide after the clipping test (step 3). If needed, order from Electrokit + Amazon by ~5 Jan 2027 so they arrive before 22 Jan.
+- **LSM6DSO32 + Grove cable NOT ordered yet, but needed:** a tightly strapped full-power smash without a ball clipped at ±16 g (24 Dec 2026, seen by the owner, not recorded). Order by ~5 Jan 2027 so they arrive before 22 Jan. Electrokit had 2 sensors left on 24 Dec; the Berrybase cable is out of stock, so find another shop (SparkFun PRT-15109 or Adafruit 4528). Waiting for the owner/planner to confirm.
 - **Step 2 done (21 Dec 2026):** python works, repo + folders created, arduino-cli + M5Stack core 3.3.10 + M5Unified 0.3.1 installed, FQBN `m5stack:esp32:m5stack_sticks3`, `firmware/hello_sticks3` compiles, `ml/` uv project ready. Details in `docs/log.md`.
 - **Watch strap ordered (22 Dec 2026):** M5Stack Stick Watch Accessory Kit (A173). Test the fit with the StickS3 when both have arrived.
 - **Step 3 prep done (21 Dec 2026):** `firmware/imu_stream` (±16 g / ±2000 °/s set via BMI270 registers — M5Unified can't; 100 Hz hardware timer; peak |a| on screen, button A resets) compiles; `ml/tools/live_plot.py` (live plot, CLIP flag, save with `s`) tested on demo data; checklist in `docs/step3_clipping_test.md`.
 - **StickS3 arrived; step 3 sections A + B run (24 Dec 2026):** `imu_stream` uploaded (COM4). Measured: ±16 g / ±2000 °/s confirmed, 1.014 g at rest, 10.000 ms mean sample spacing, live plotter connected. Known issue: samples are missed while nothing reads the USB port (see `docs/log.md`).
-- **Current step:** step 3, section C — 10 shadow swings + 10 full-power smashes on the A173 strap, check flat tops, decide on the LSM6DSO32 using `max axis`.
+- **Current step:** step 3, section C — first smash clipped; still to do: record smashes with the plotter connected, check flat tops, order the LSM6DSO32.
 
 ## 13. Decision log
 
