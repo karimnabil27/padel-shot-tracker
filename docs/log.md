@@ -85,3 +85,42 @@ Checklist: [`docs/step3_clipping_test.md`](step3_clipping_test.md).
 
 ### Next
 When the StickS3 arrives: follow `docs/step3_clipping_test.md`, report the peak numbers, then decide on the LSM6DSO32 (order by ~5 Jan 2027 if needed).
+
+---
+
+## 2026-12-24 — Step 3: first contact (sections A + B)
+
+The StickS3 arrived. `imu_stream` runs on it and the sensor readings are correct. The clipping test
+itself (section C) is **not done yet**.
+
+### Results (device lying still, 1001 samples over 10 s)
+| Check | Expected | Measured | |
+|---|---|---|---|
+| `ACC_RANGE` | 0x03 (±16 g) | 0x03 | ✅ |
+| `GYR_RANGE` | 0x00 (±2000 °/s) | 0x00 | ✅ |
+| Gravity, mean of the magnitude | ~1.00 g (0.97–1.03) | 1.014 g (min 1.010, max 1.020) | ✅ |
+| Time between samples | ~10 ms | mean 10.000 ms, min 6, max 14 | ✅ |
+| `late` during the reading | 0 | 0 | ✅ |
+| Gyro at rest | ~0 °/s | 0.20 / 0.16 / −0.21 °/s | ✅ |
+
+- The ×2 accel correction is right: a wrong scale would read ~0.5 g or ~2 g.
+- 900 of the 1000 steps were exactly 10 ms. The rest are 50 pairs of 14 ms + 6 ms, which matches the 5 screen redraws
+  per second delaying one sample each. `t_ms` records the real time and no sample is lost.
+- The BMI270 is at I2C address **0x68**, not 0x69. The firmware tries both, so nothing had to change.
+- `live_plot.py` found the port by itself and connected to the real device.
+
+### Problems / notes
+- **The first upload failed** (`Write timeout` on COM3, factory firmware). Fix: download mode (hold the side power button ~2 s
+  until the green LED blinks). The port then changed to **COM4** and the upload worked.
+- **The board stayed silent after the upload**, still in download mode. Fixed from the laptop with
+  `esptool --port COM4 --after watchdog-reset flash-id`. One click on the power button should do the same (not tried).
+- **Samples are missed when nothing reads the port.** `late` went from 0 to 1194 between closing the serial check and opening
+  the plotter. Likely cause: `Serial.printf` waits when the USB buffer is full. Recording with the plotter open was fine
+  (0 late over 10 s). Not tested on battery with the cable unplugged, so check `late:` before trusting on-screen peaks there.
+
+### Checklist changes
+- Mount is now the A173 watch strap + safety velcro (the VHB plate is the backup).
+- The clipping decision uses `max axis`, not `PEAK |a|`, because each axis clips on its own.
+
+### Next
+Check on the device: green line on screen, button A reset, tilt test. Then section C (10 shadow swings + 10 full-power smashes).

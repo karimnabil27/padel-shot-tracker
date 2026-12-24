@@ -11,6 +11,8 @@
 - This is the **flagship portfolio project**: it proves sensors + embedded + ML on a real device + honest testing, built around a sport the owner actually plays (padel).
 - Possible extension later (thesis level): a court camera system that tracks ball/players and combines with the wristband.
 
+- **Focus:** the owner's goal is **AI/ML engineer**. Put most effort into the ML side (data quality, model, honest evaluation, optimisation for the device); firmware and the app only need to work well enough to support the ML.
+
 ## 2. What we are building
 
 A wristband worn on the **hitting wrist** that:
@@ -19,8 +21,8 @@ A wristband worn on the **hitting wrist** that:
 3. Classifies the shot type with a small neural network **running on the device**.
 4. Shows the shot on the screen and sends stats to a phone app over Bluetooth.
 
-**Shot classes (v1):** `FOREHAND`, `BACKHAND`, `VOLLEY`, `SMASH`, `LOB`.
-Later candidates: `BANDEJA`, `VIBORA`, wall shots. Volleys are expected to be the hardest class (known from wrist-sensor research) — document this honestly.
+**Shot classes (v1, 7 classes):** `FOREHAND`, `BACKHAND`, `VOLLEY_FH` (forehand volley), `VOLLEY_BH` (backhand volley), `SMASH`, `LOB`, `BANDEJA` (= bandeja **and** víbora combined: the controlled sliced overhead, the most common padel shot).
+Later candidates (after v1 works): split `BANDEJA` into bandeja vs víbora, `RULO` (topspin smash), `BAJADA` (attacking shot after the ball comes off the back glass), other wall shots. The v1 set of 7 is final for now. Expected hardest pairs: bandeja vs smash, volley vs backhand. Volleys are expected to be the hardest class (known from wrist-sensor research) — document this honestly.
 
 ## 3. Roles and working rules
 
@@ -36,6 +38,7 @@ Rules:
 - Every step ends with something **testable** and a short note in `docs/log.md`.
 - Prefer simple, readable code with comments; the owner is learning embedded + ML from zero.
 - **Commits: no AI attribution.** Do not add `Co-Authored-By: Claude` (or any other AI credit line) to commit messages or PR descriptions in this repo — it is a personal portfolio repo.
+- **Push after every step.** The repo is linked to GitHub (`origin` = https://github.com/karimnabil27/padel-shot-tracker, branch `main`). After each step's commit, run `git push`. Never commit or push raw session CSVs or videos (they are git-ignored).
 
 ## 4. Hardware
 
@@ -46,7 +49,8 @@ Rules:
 | **Qwiic/STEMMA QT ↔ Grove cable** (100 mm) | Connects the LSM6DSO32 to the StickS3 Grove port, no soldering. | Berrybase: https://www.berrybase.de/en/sparkfun-qwiic-grove-adapter-cable-100mm | ~€2 |
 | USB-C **data** cable | Programming + charging (not included with the StickS3). | — | — |
 | Velcro straps (15–20 mm) ×2, wrist sweatband | Mounting. | — | — |
-| 3M VHB tape (19 mm), old plastic card | Mounting plate (see §5). | — | — |
+| **M5Stack Stick Watch Accessory Kit (A173)** | Official nylon watch strap + watch mount for the M5Stick series (ordered Dec 2026). | OpenELAB / TinyTronics | ~€4–6 |
+| 3M VHB tape (19 mm), old plastic card | Backup mounting plate if the A173 clip doesn't fit the StickS3 (see §5). | — | — |
 | Phone tripod with clamp | Filming sessions for labeling. | — | — |
 
 Notes:
@@ -55,6 +59,8 @@ Notes:
 
 ## 5. Mounting (decided)
 
+- **Primary:** M5Stack Stick Watch Accessory Kit (A173). Check the fit on arrival: the StickS3 is 15 mm thick (older sticks 13.5 mm), so the clip may be tight. For padel, always add a narrow **safety velcro strap** over the device and wear it over a sweatband.
+- **Backup (if the A173 clip doesn't fit):** the plastic-plate method below.
 - **Do not** super-glue the device.
 - Cut a **64 × 32 mm plate** from an old plastic card. Two slits (strap width + 2 mm long, 3 mm wide, 4 mm from each short edge).
 - Clean with isopropyl alcohol; stick the StickS3 to the plate with **40 × 19 mm of 3M VHB tape**; leave USB-C, Grove port and buttons free. Cure 24 h (full strength ~72 h).
@@ -80,6 +86,10 @@ Notes:
 - Filming: phone behind the owner, high (2–2.5 m) in a back corner of their half, whole half-court + net in frame, 1080p 60 fps, Do Not Disturb on.
 - Labels: `data/labels/session_XX_labels.csv` with columns
   `shot_time_ms, shot_type, notes` (time relative to the sync tap).
+- **Labelling tool (to build in step 5):** uses the sensor peaks to jump straight to each detected shot in the video; the owner presses one key per shot (F forehand, B backhand, V forehand volley, X backhand volley, S smash, L lob, D bandeja/víbora). U = unclear (mishit, hidden on video, not a real shot): kept in the file but excluded from training. Every detected shot gets exactly one key; a shot outside the 7 classes (e.g. rulo, bajada) gets the closest class (rulo → S, bajada → F or B) plus a note in the `notes` column. Rule: label more detail than the model needs; classes can always be merged later, but never split without relabelling. After the first model exists, the tool pre-fills its guess and the owner only confirms or corrects (model-assisted labelling); later, only low-confidence shots need checking.
+- Sweatband can go **over** the device for data-collection sessions (no screen needed); for the clipping test the screen and button A must stay reachable.
+- **Data collection plan:** (1) start with 1–2 **drill sessions** (50–100 of each shot in blocks, varied positions/speeds; label a whole block at once, mark mishits U) to get a first model fast; (2) then mostly **real matches**, which must make up most of the dataset; (3) always report accuracy on an **unseen match**, never on drills. Compare drill vs match accuracy in the results (domain shift).
+- **Multiple players:** after the first model works, record 1–2 friends (with their consent; use 'Player 2' etc. in the public repo). Same wrist position and orientation. Note handedness (left-handers = mirrored motion). Honest generalisation test: train on owner + player A, test on player B.
 - Keep a `data/sessions.md` with date, court, partner, duration, notes.
 
 ### Shot detection
@@ -88,7 +98,7 @@ Notes:
 
 ### Model
 - Baseline first: simple features + Random Forest / logistic regression (to have a reference number).
-- Main model: small **1D CNN** in PyTorch (Conv → Conv → Dense → 5 softmax outputs).
+- Main model: small **1D CNN** in PyTorch (Conv → Conv → Dense → 7 softmax outputs).
 - Split **by session** (not by shot): ~70% train / 15% validation / 15% test.
 - Report: accuracy, per-class precision/recall, **confusion matrix**.
 - Target: **~85%+ accuracy on a session the model has never seen** (similar wrist-sensor research reports ~88–91%).
@@ -150,18 +160,19 @@ padel-shot-tracker/
 
 - **Clipping:** BMI270 tops out at ±16 g; hard smashes may exceed it → LSM6DSO32 backup (accelerometer only; gyro still ±2000 °/s).
 - **Battery:** 250 mAh may not last a full match with streaming.
-- **Similar shots** (volley/backhand, bandeja/víbora) are hard to separate from the wrist.
+- **Similar shots** (volley/backhand, bandeja/víbora vs smash) are hard to separate from the wrist.
 - **Generalisation:** model must work on new sessions and ideally other players → collect varied data.
 - **Mount slipping** corrupts data → VHB plate + safety strap + sweatband, fixed orientation.
 
 ## 12. Status
 
-- **Step 1 done (21 Dec 2026):** M5StickS3 ordered from Amazon, arriving ~29 Dec. Straps, sweatband, VHB tape and alcohol bought locally. Programming cable: the owner's PS5 controller cable (USB-A to USB-C, carries data).
+- **Step 1 done (21 Dec 2026):** M5StickS3 ordered from Amazon, arriving ~29 Dec. Still to buy locally: 1 narrow velcro strap (15–20 mm) and a wrist sweatband. VHB tape, alcohol and plastic card only needed if the A173 clip doesn't fit. Programming cable: the owner's PS5 controller cable (USB-A to USB-C, carries data).
 - **LSM6DSO32 + Grove cable NOT ordered yet:** decide after the clipping test (step 3). If needed, order from Electrokit + Amazon by ~5 Jan 2027 so they arrive before 22 Jan.
 - **Step 2 done (21 Dec 2026):** python works, repo + folders created, arduino-cli + M5Stack core 3.3.10 + M5Unified 0.3.1 installed, FQBN `m5stack:esp32:m5stack_sticks3`, `firmware/hello_sticks3` compiles, `ml/` uv project ready. Details in `docs/log.md`.
-- **Current step:** waiting for the StickS3 (~29 Dec).
+- **Watch strap ordered (22 Dec 2026):** M5Stack Stick Watch Accessory Kit (A173). Test the fit with the StickS3 when both have arrived.
 - **Step 3 prep done (21 Dec 2026):** `firmware/imu_stream` (±16 g / ±2000 °/s set via BMI270 registers — M5Unified can't; 100 Hz hardware timer; peak |a| on screen, button A resets) compiles; `ml/tools/live_plot.py` (live plot, CLIP flag, save with `s`) tested on demo data; checklist in `docs/step3_clipping_test.md`.
-- Next: step 3 on the device — upload, gravity check (~1.00 g at rest), 10 shadow swings + 10 full-power smashes, check flat tops, decide on LSM6DSO32.
+- **StickS3 arrived; step 3 sections A + B run (24 Dec 2026):** `imu_stream` uploaded (COM4). Measured: ±16 g / ±2000 °/s confirmed, 1.014 g at rest, 10.000 ms mean sample spacing, live plotter connected. Known issue: samples are missed while nothing reads the USB port (see `docs/log.md`).
+- **Current step:** step 3, section C — 10 shadow swings + 10 full-power smashes on the A173 strap, check flat tops, decide on the LSM6DSO32 using `max axis`.
 
 ## 13. Decision log
 
@@ -169,9 +180,13 @@ padel-shot-tracker/
 - Dec 2026: Project = padel shot tracker; wristband instead of racket (racket mount could get damaged).
 - Dec 2026: Board = M5StickS3 (Plus2 discontinued).
 - Dec 2026: Mount = plastic plate + VHB tape + velcro; no super glue.
+- 22 Dec 2026: Added `BANDEJA` (bandeja + víbora combined) as a 6th class, because it is the most played padel shot.
+- 22 Dec 2026: Split `VOLLEY` into `VOLLEY_FH` and `VOLLEY_BH` (7 classes). If data is short, they can be merged back into one volley class.
+- 22 Dec 2026: Mount changed to the official A173 watch strap kit + safety velcro strap; VHB plate kept as backup.
 - Dec 2026: Workflow = Claude plans, Claude Code codes, one step at a time.
 - 21 Dec 2026: Backup sensor (LSM6DSO32) postponed until the clipping test shows it is needed.
 - Dec 2026: Filming angle = behind the owner, high (2–2.5 m) in a back corner of their half; 1080p 60 fps; 3 sharp taps on the device in view of the camera as sync at the start of each session.
 - 21 Dec 2026: Toolchain = arduino-cli + M5Stack core + M5Unified; Python in `ml/` via uv.
 - 21 Dec 2026: Raw session CSVs and videos are git-ignored (backed up separately); labels and code are tracked.
 - 21 Dec 2026: BMI270 range set by writing its registers directly (M5Unified has no API and assumes ±8 g); accel values ×2 to correct the library's scaling. Sensor ODR 200 Hz, read at 100 Hz.
+- 24 Dec 2026: Clipping decision uses `max axis` (largest single-axis value), not `PEAK |a|`, because each axis clips separately at 16 g.
