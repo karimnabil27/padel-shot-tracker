@@ -76,11 +76,12 @@ is in swing range.
 - To delete a recording without downloading it, hold button A for 2 s.
 
 - [x] **1. Table test (28 Dec 2026):** 71.2 s on battery, 7121 samples, 0 late, no gaps, checksums OK, no restart.
-- [ ] **2. Baseline — 10 shadow swings** in one recording (no ball, normal forehand / backhand / smash motions),
+- [x] **2. Baseline — 10 shadow swings** in one recording (no ball, normal forehand / backhand / smash motions),
   ~3 s between them. Download it.
-- [ ] **3. 10 full-power smashes** in one recording (as hard as in a match; with a ball if you are on court),
+- [x] **3. 10 full-power smashes** in one recording (as hard as in a match; with a ball if you are on court),
   ~3 s between them. Download it.
-- [ ] **4. Read the result** for each recording: `Max axis`, `Max gyro` and `Flat tops`.
+- [x] **4. Read the result** for each recording: `Max axis`, `Max gyro` and `Flat tops`.
+  Result (28 Dec 2026): swings 3.77 g / 663 dps, smashes 15.57 g / 1744 dps, no flat tops. See `docs/log.md`.
   - a **flat top** = 2 or more samples in a row at the ±16 g limit on one axis (marked red in the plot),
   - `Max gyro` from **1950 dps** gives a warning: the gyro limit is 2000 dps, and the LSM6DSO32 has the same limit.
 

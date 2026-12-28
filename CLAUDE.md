@@ -182,7 +182,8 @@ padel-shot-tracker/
 - **Step 3 prep done (21 Dec 2026):** `firmware/imu_stream` (±16 g / ±2000 °/s set via BMI270 registers — M5Unified can't; 100 Hz hardware timer; peak |a| on screen, button A resets) compiles; `ml/tools/live_plot.py` (live plot, CLIP flag, save with `s`) tested on demo data; checklist in `docs/step3_clipping_test.md`.
 - **StickS3 arrived; step 3 sections A + B run (24 Dec 2026):** `imu_stream` uploaded (COM4). Measured: ±16 g / ±2000 °/s confirmed, 1.014 g at rest, 10.000 ms mean sample spacing, live plotter connected. The missed samples while nothing read the USB port are fixed (28 Dec 2026).
 - **Unplugged recording works (28 Dec 2026):** button A starts/stops a recording at 100 Hz in PSRAM (max 5 min, lost on power-off); `ml/tools/get_recording.py` downloads it in checked blocks, saves the CSV and marks flat tops. Table test on battery passed: 71.2 s, 7121 samples, 0 late, no gaps, no restart when plugging in. Max gyro is tracked too (warning from 1950 dps).
-- **Current step:** step 3, section C — record 10 shadow swings and 10 full-power smashes without the cable, then read max axis, max gyro and flat tops.
+- **Clipping test recorded (28 Dec 2026):** 12 full-power smashes, max axis 15.57 g, max gyro 1744 dps, no flat tops. One smash on 24 Dec did clip (`CLIP?` on screen, confirmed by the owner). So the hardest smashes are right at the ±16 g limit. Details in `docs/log.md`.
+- **Current step:** step 3 tests are done, waiting for the planner to close it. Open: use the built-in sensor for the first data while waiting for the LSM6DSO32? How to wire 3.3 V to it?
 
 ## 13. Decision log
 

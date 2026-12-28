@@ -187,3 +187,27 @@ Flat-top marking has only been tested on simulated data, because no real smash h
 
 ### Next
 Record 10 shadow swings and 10 full-power smashes (section C). Planner: decide how to wire 3.3 V to the sensor on the wrist.
+
+---
+
+## 2026-12-28 — Step 3: clipping test results (recorded, no cable)
+
+| Recording | Length | Max axis | Max gyro | Flat tops | Late / gaps |
+|---|---|---|---|---|---|
+| Practice swings (`test_20261228_1851.csv`) | 38.3 s | 3.77 g | 663 dps | 0 | 0 / 0 |
+| Full-power smashes (`test_20261228_1854.csv`), 12 found | 45.0 s | **15.57 g** | **1744 dps** | 0 | 0 / 0 |
+
+Max axis of each smash (g): 10.4, 10.5, 10.9, 11.4, 15.6, 10.7, 12.2, 12.1, 13.3, 15.3, 13.6, 13.5.
+
+- **No clipping in these 12 smashes**, but two of them are between 14 and 15.8 g (the "close to the limit" row of the checklist).
+- **On 24 Dec one smash did clip.** The owner confirmed the screen said `CLIP?`, which needs 15.8 g or more on one axis. So hard
+  smashes sit right at the ±16 g limit: most fit, the hardest don't. Ordering the LSM6DSO32 was reasonable.
+- The peak of a smash is only 1–2 samples wide at 100 Hz, so the true peak can be higher than the recorded one.
+- PEAK |a| reached 19.5 g without any clipping, which shows why the decision uses max axis.
+- Gyro: highest 1744 of 2000 dps, below the 1950 dps warning. The LSM6DSO32 has the same gyro limit.
+- Not known: whether a ball was hit in these smashes. Ball contact may give higher peaks.
+- Flat-top marking is still only tested on simulated data, because nothing clipped here.
+
+### Next
+Planner: close step 3 and decide (1) whether to start collecting data with the built-in sensor while waiting for the LSM6DSO32, and
+(2) how to wire 3.3 V to it.
