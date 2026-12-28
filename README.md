@@ -1,6 +1,6 @@
 # Padel Shot Tracker
 
-A wristband that recognises padel shots — **forehand, backhand, volley, smash, lob** — with a small neural network running **on the device itself**.
+A wristband that recognises 7 padel shots — **forehand, backhand, forehand volley, backhand volley, smash, lob, bandeja** — with a small neural network running **on the device itself**.
 
 Worn on the hitting wrist, it reads motion at 100 Hz, detects the moment of each shot, classifies it in under 50 ms, shows it on its screen and sends match stats to a phone over Bluetooth.
 
@@ -21,7 +21,7 @@ flowchart LR
 
 1. **Sense** — the BMI270 IMU gives 6 values per sample: acceleration (`ax, ay, az`, in g) and rotation speed (`gx, gy, gz`, in °/s), 100 times a second.
 2. **Detect** — a spike in total acceleration marks a shot; a 1-second window (0.5 s before + 0.5 s after the peak) becomes one example of shape `100 × 6`.
-3. **Classify** — a small 1D convolutional network (Conv → Conv → Dense → 5 classes), trained in PyTorch, quantised to int8 and run on the microcontroller.
+3. **Classify** — a small 1D convolutional network (Conv → Conv → Dense → 7 classes), trained in PyTorch, quantised to int8 and run on the microcontroller.
 4. **Report** — the shot appears on the LCD; per-match stats (shots per type, per set, smash power trend) go to a phone app over Bluetooth LE.
 
 ## Hardware
@@ -30,9 +30,19 @@ flowchart LR
 |---|---|
 | [M5StickS3](https://docs.m5stack.com/) (K150) | ESP32-S3, 8 MB flash, 8 MB PSRAM, BMI270 IMU (±16 g, ±2000 °/s), 250 mAh battery, 1.14" LCD, BLE + Wi-Fi |
 | Adafruit LSM6DSO32 *(only if needed)* | Backup accelerometer up to ±32 g, in case hard smashes clip the BMI270 |
-| Plastic plate + 3M VHB tape + velcro strap | Mount in a **fixed orientation** on the back of the wrist — if the device slides, the data is ruined |
+| M5Stack Stick Watch Accessory Kit (A173) + safety velcro strap | Watch strap mount in a **fixed orientation** on the back of the wrist — if the device slides, the data is ruined |
 
 ## Data and labelling
+
+| Class | Shot |
+|---|---|
+| `FOREHAND` | Forehand |
+| `BACKHAND` | Backhand |
+| `VOLLEY_FH` | Forehand volley |
+| `VOLLEY_BH` | Backhand volley |
+| `SMASH` | Smash |
+| `LOB` | Lob |
+| `BANDEJA` | Bandeja and víbora together (the controlled, sliced overhead) |
 
 - Each session is filmed with a phone on a tripod and starts with **sync taps** on the device, visible both on video and as spikes in the sensor data.
 - Shots are labelled from the video; labels are stored as `shot_time_ms, shot_type, notes`.
@@ -48,7 +58,7 @@ flowchart LR
 | Battery | ≥ 90 min (a full match) |
 | Generalisation | Tested on a second player |
 
-Known hard case: **volley vs backhand** — short, compact swings look alike at the wrist. Results will report per-class precision/recall and a confusion matrix, including what didn't work.
+Expected hard cases: **volley vs backhand** and **bandeja vs smash** — similar swings look alike at the wrist. Results will report per-class precision/recall and a confusion matrix, including what didn't work.
 
 ## Roadmap
 
