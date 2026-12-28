@@ -60,10 +60,10 @@ Notes:
   - Adafruit's schematic: SDA and SCL on the connector are pulled up to **VIN** (called VCC there) with 10 kΩ each, **not to 3.3 V**. Only the sensor side of the level shifter is at 3.3 V.
   - The StickS3 Grove port supplies **5 V** on the red wire, and M5Unified switches it on by default. SDA/SCL (G9/G10) go straight to the ESP32-S3 with no level shifter, and its pins are made for 3.3 V (maximum VDD + 0.3 V ≈ 3.6 V).
   - So a direct connection pulls the ESP32 pins up toward 5 V. The 10 kΩ keeps the current small, so it may seem to work, but it is outside the chip's limits.
-  - **Safe: power VIN from 3.3 V**, then the pull-ups are at 3.3 V too. The StickS3 has 3.3 V on the top Hat2 connector, **pin 7 (`3V3_L2`)**. The Grove red wire must stay disconnected and insulated. Adafruit allows 3–5 V on VIN.
+  - **Safe: power VIN from 3.3 V**, then the pull-ups are at 3.3 V too. The StickS3 has 3.3 V on the top Hat2 connector, the pin labelled **`3V3_L2`**. ⚠ **Go by the label, never by a pin number:** M5Stack's tables have been read both as pin 7 and as pin 13 for it, and its two neighbours are `BAT` and `5V_IN`. Find it with a multimeter before connecting anything. The Grove red wire must stay disconnected and insulated. Adafruit allows 3–5 V on VIN.
   - Alternative: keep 5 V and add an I2C level shifter between the StickS3 and the sensor.
   - Setting the Grove 5 V off in software is not a fix: the sensor then has no power, and the 5 V comes back on with a default `M5.begin()`.
-  - Before connecting: with nothing powered, measure VIN to SDA and VIN to SCL on the real board (about 10 kΩ expected), and with only the StickS3 on, confirm 3.3 V on Hat2 pin 7. Adafruit publishes one schematic for all boards in this guide and none specific to product 4692.
+  - Before connecting: with nothing powered, measure VIN to SDA and VIN to SCL on the real board (about 10 kΩ expected), and with only the StickS3 on, confirm 3.3 V on the Hat2 pin labelled `3V3_L2`. Adafruit publishes one schematic for all boards in this guide and none specific to product 4692.
   - Sources: Adafruit guide "LSM6DSOX, ISM330DHC, & LSM6DSO32", `github.com/adafruit/Adafruit-LSM6DSOX-PCB`, M5Stack StickS3 schematic V0.6, ESP32-S3-PICO-1 datasheet table 3-4.
 
 ## 5. Mounting (decided)
@@ -87,10 +87,10 @@ Notes:
 ## 7. Technical specification (v1)
 
 ### Data format
-- Sample rate: **100 Hz**, 6 channels: `ax, ay, az` (g), `gx, gy, gz` (°/s), stored as int16 or float.
+- Sample rate: **record at 200 Hz** (decided 28 Dec 2026; the step 3 tests used 100 Hz), 6 channels: `ax, ay, az` (g), `gx, gy, gz` (°/s), stored as int16. Every 200 Hz sensor sample is read once (BMI270 FIFO), with nothing skipped. The first model uses data reduced to 100 Hz (low-pass filter first, then keep every 2nd sample); 200 Hz vs 100 Hz is compared in step 7.
 - Session file: `data/raw/session_XX.csv` with columns
   `t_ms, ax, ay, az, gx, gy, gz, imu` (`imu` = `bmi270` or `lsm6dso32`).
-- Data rate ≈ 1.2 KB/s ≈ **4.3 MB per hour** (fits in 8 MB flash, or stream over Wi-Fi/BLE).
+- Data rate at 200 Hz: 12 bytes per sample = 2.4 KB/s ≈ **8.6 MB per hour**. About 6 MB of free flash holds ~42 min uncompressed; a 90-min match needs 13 MB, so matches need lossless compression (difference + Rice coding took 100 Hz test recordings from 12 to about 3–7 bytes per sample).
 - Each session starts with a **sync tap**: 3 sharp taps on the device in front of the camera (visible on video and as 3 spikes) to align video and sensor time.
 - Filming: phone behind the owner, high (2–2.5 m) in a back corner of their half, whole half-court + net in frame, 1080p 60 fps, Do Not Disturb on.
 - Labels: `data/labels/session_XX_labels.csv` with columns
@@ -103,7 +103,7 @@ Notes:
 
 ### Shot detection
 - Compute acceleration magnitude; detect peaks above a threshold (tune on real data).
-- Cut a **1.0 s window**: 0.5 s before + 0.5 s after the peak → **100 × 6** input per example.
+- Cut a **1.0 s window**: 0.5 s before + 0.5 s after the peak → **100 × 6** input per example at 100 Hz (200 × 6 at 200 Hz).
 
 ### Model
 - Baseline first: simple features + Random Forest / logistic regression (to have a reference number).
@@ -183,7 +183,14 @@ padel-shot-tracker/
 - **StickS3 arrived; step 3 sections A + B run (24 Dec 2026):** `imu_stream` uploaded (COM4). Measured: ±16 g / ±2000 °/s confirmed, 1.014 g at rest, 10.000 ms mean sample spacing, live plotter connected. The missed samples while nothing read the USB port are fixed (28 Dec 2026).
 - **Unplugged recording works (28 Dec 2026):** button A starts/stops a recording at 100 Hz in PSRAM (max 5 min, lost on power-off); `ml/tools/get_recording.py` downloads it in checked blocks, saves the CSV and marks flat tops. Table test on battery passed: 71.2 s, 7121 samples, 0 late, no gaps, no restart when plugging in. Max gyro is tracked too (warning from 1950 dps).
 - **Clipping test recorded (28 Dec 2026):** 12 full-power smashes, max axis 15.57 g, max gyro 1744 dps, no flat tops. One smash on 24 Dec did clip (`CLIP?` on screen, confirmed by the owner). So the hardest smashes are right at the ±16 g limit. Details in `docs/log.md`.
-- **Current step:** step 3 tests are done, waiting for the planner to close it. Open: use the built-in sensor for the first data while waiting for the LSM6DSO32? How to wire 3.3 V to it?
+- **Step 3 closed (28 Dec 2026).** Planner checked the raw files: 0 late, no gaps, max axis 15.57 g, no flat tops. All swings were without a ball.
+- **Current step: step 4a, data logger + battery test at home** (no court needed):
+  1. Read the BMI270 through its FIFO at 200 Hz, ±16 g / ±2000 °/s. The FIFO also covers the pauses while flash is being written.
+  2. Log to flash, so a recording survives a power-off. Custom partition with as much data space as possible (no OTA). Save in blocks with a checksum, so a crash loses at most ~2 s.
+  3. Screen off while recording (button A wakes it briefly); log battery voltage once a minute.
+  4. Download tool: same CSV format, plus the measured sample rate, missing samples and clipped samples per axis.
+  5. **Done when:** a 40-min recording on battery has 0 missing samples, survives a power-off and downloads with checksums OK; and a run from full charge until empty gives the battery life (target ≥ 90 min).
+- **Next: step 4b, first ball session on court** (short: ~10 of each shot + 10 full smashes, 3 sync taps at the start and end, filmed). It answers the clipping question with ball contact.
 
 ## 13. Decision log
 
@@ -204,4 +211,7 @@ padel-shot-tracker/
 - 24 Dec 2026: No swinging with the USB cable attached (unsafe). The clipping test runs on battery and is read from the device's screen.
 - 24 Dec 2026: LSM6DSO32 (±32 g) ordered, because a smash clipped the BMI270 at ±16 g.
 - 28 Dec 2026: Clipping test uses unplugged recordings in PSRAM, downloaded over USB afterwards.
-- 28 Dec 2026: LSM6DSO32 must be powered from 3.3 V (Hat2 pin 7), not from the 5 V Grove pin, because its SDA/SCL pull-ups go to VIN.
+- 28 Dec 2026: LSM6DSO32 must be powered from 3.3 V (Hat2 pin labelled `3V3_L2`), not from the 5 V Grove pin, because its SDA/SCL pull-ups go to VIN.
+- 28 Dec 2026: **The built-in BMI270 is the v1 sensor; data collection does not wait for the LSM6DSO32.** All v1 data comes from one sensor. The LSM6DSO32 stays unconnected as a backup: a loose 3.3 V wire won't hold in play, and a reliable one means soldering.
+- 28 Dec 2026: Rule for switching sensor, decided after step 4b and before the main data collection: only if more than 1 in 10 smashes has 3 or more samples in a row at the limit on one axis. One or two clipped samples are accepted and counted.
+- 28 Dec 2026: Record at 200 Hz instead of 100 Hz. Keeping only every 2nd sample of the 100 Hz smashes lowered the biggest peak from 15.6 to 11.3 g, so peak heights depend on the sample rate. 200 Hz can be reduced later, but 100 Hz can't be increased.
