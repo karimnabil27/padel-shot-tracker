@@ -148,3 +148,42 @@ Order the sensor + cable (after the planner confirms).
 The checklist asked for full smashes with the USB cable taped to the arm. That is unsafe and not realistic, so
 section C now runs on battery and uses the numbers on the device's screen. Flat tops will be checked once the
 device can save data itself (step 4). First thing to check on battery: whether `late:` keeps climbing.
+
+---
+
+## 2026-12-28 — Step 3: unplugged recording works
+
+### What was done
+1. **Recording mode in `imu_stream`.** Button A resets the peaks and records every sample at 100 Hz into PSRAM
+   (30 000 samples = 5 min = 840 KB). Press again to stop. `NOT DOWNLOADED - Don't power off!` stays on screen until the
+   laptop confirms it saved the file. While it is on screen, a short press is ignored; holding the button 2 s deletes the recording.
+2. **Max gyro** on any axis, on the live and finished screens, with a warning from 1950 dps.
+3. **`ml/tools/get_recording.py`** waits for the device, downloads, checks, saves `data/raw/test_*.csv` and a plot, and marks flat tops.
+4. **Missed samples fixed.** Cause: with the cable in and no program reading, `Serial.printf` waited for the laptop (up to 2 s per line).
+   USB writes no longer wait, and nothing is streamed while recording.
+
+### Results
+| Test | Samples | Late | Gaps | Download |
+|---|---|---|---|---|
+| **Table test on battery** (unplug, record, plug in) | 7121 in 71.2 s | 0 | 0 | complete, checksums OK, 0 blocks repeated |
+| Cable in, port closed most of the time | 8409 in 84.1 s | 0 | 0 | see below |
+| Automatic stop at 5 minutes | 30 000 in 300 s | 0 | 0 | complete in 15.6 s, 0 blocks repeated |
+
+- Every step between samples in the battery recording was exactly 10 ms.
+- The device did not restart when the cable was plugged in or when the port was opened (its uptime kept counting).
+
+### Problems and fixes
+- **The first download version lost lines** (9 of 8409, then 2, then none). Now the recording is sent in blocks of 100 samples with a
+  checksum each, and only a damaged block is sent again. Six downloads of one recording were then complete and identical.
+- **A long press to stop would have deleted the recording** (found while writing it, before upload). The 2 s hold now only counts if it
+  starts on the `NOT DOWNLOADED` screen.
+
+### LSM6DSO32 and the 5 V Grove port (checked on paper, nothing connected)
+- SDA/SCL are pulled up to **VIN** (10 kΩ), not to 3.3 V. The StickS3 Grove port gives 5 V, and the ESP32-S3 pins are 3.3 V only.
+- **So don't plug it straight in.** Power VIN from 3.3 V (Hat2 pin 7) with the Grove red wire disconnected, or use a level shifter. Details in CLAUDE.md §4.
+
+### Not tested
+Flat-top marking has only been tested on simulated data, because no real smash has been recorded yet. Battery life was not measured.
+
+### Next
+Record 10 shadow swings and 10 full-power smashes (section C). Planner: decide how to wire 3.3 V to the sensor on the wrist.

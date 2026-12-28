@@ -160,6 +160,17 @@ def demo_reader(stream: Stream, stop: threading.Event):
 
 
 # ---- Saving -----------------------------------------------------------------
+def next_csv_path() -> Path:
+    """data/raw/test_YYYYMMDD_HHMM.csv, or ..._2.csv if that name is taken."""
+    RAW_DIR.mkdir(parents=True, exist_ok=True)
+    stem = f"test_{datetime.now():%Y%m%d_%H%M}"
+    path, n = RAW_DIR / f"{stem}.csv", 2
+    while path.exists():
+        path = RAW_DIR / f"{stem}_{n}.csv"
+        n += 1
+    return path
+
+
 def save_recording(stream: Stream) -> Path | None:
     with stream.lock:
         rows, stream.rows = stream.rows, []
@@ -167,12 +178,7 @@ def save_recording(stream: Stream) -> Path | None:
     if not rows:
         print("Nothing recorded.")
         return None
-    RAW_DIR.mkdir(parents=True, exist_ok=True)
-    path = RAW_DIR / f"test_{datetime.now():%Y%m%d_%H%M}.csv"
-    n = 2
-    while path.exists():                          # two saves in the same minute
-        path = RAW_DIR / f"test_{datetime.now():%Y%m%d_%H%M}_{n}.csv"
-        n += 1
+    path = next_csv_path()
     with path.open("w", newline="") as f:
         f.write(CSV_HEADER + "\n")
         for t_ms, ax, ay, az, gx, gy, gz in rows:

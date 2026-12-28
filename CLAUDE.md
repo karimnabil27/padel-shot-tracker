@@ -56,6 +56,15 @@ Rules:
 Notes:
 - The older **M5StickC Plus2** (and its watch kit) is **discontinued**; StickS3 is its official successor.
 - The LSM6DSO32 board is about 25 × 18 mm.
+- **⚠ LSM6DSO32 wiring: do NOT plug the Qwiic-Grove cable straight into the StickS3.** (Checked 28 Dec 2026.)
+  - Adafruit's schematic: SDA and SCL on the connector are pulled up to **VIN** (called VCC there) with 10 kΩ each, **not to 3.3 V**. Only the sensor side of the level shifter is at 3.3 V.
+  - The StickS3 Grove port supplies **5 V** on the red wire, and M5Unified switches it on by default. SDA/SCL (G9/G10) go straight to the ESP32-S3 with no level shifter, and its pins are made for 3.3 V (maximum VDD + 0.3 V ≈ 3.6 V).
+  - So a direct connection pulls the ESP32 pins up toward 5 V. The 10 kΩ keeps the current small, so it may seem to work, but it is outside the chip's limits.
+  - **Safe: power VIN from 3.3 V**, then the pull-ups are at 3.3 V too. The StickS3 has 3.3 V on the top Hat2 connector, **pin 7 (`3V3_L2`)**. The Grove red wire must stay disconnected and insulated. Adafruit allows 3–5 V on VIN.
+  - Alternative: keep 5 V and add an I2C level shifter between the StickS3 and the sensor.
+  - Setting the Grove 5 V off in software is not a fix: the sensor then has no power, and the 5 V comes back on with a default `M5.begin()`.
+  - Before connecting: with nothing powered, measure VIN to SDA and VIN to SCL on the real board (about 10 kΩ expected), and with only the StickS3 on, confirm 3.3 V on Hat2 pin 7. Adafruit publishes one schematic for all boards in this guide and none specific to product 4692.
+  - Sources: Adafruit guide "LSM6DSOX, ISM330DHC, & LSM6DSO32", `github.com/adafruit/Adafruit-LSM6DSOX-PCB`, M5Stack StickS3 schematic V0.6, ESP32-S3-PICO-1 datasheet table 3-4.
 
 ## 5. Mounting (decided)
 
@@ -167,12 +176,13 @@ padel-shot-tracker/
 ## 12. Status
 
 - **Step 1 done (21 Dec 2026):** M5StickS3 ordered from Amazon, arriving ~29 Dec. Still to buy locally: 1 narrow velcro strap (15–20 mm) and a wrist sweatband. VHB tape, alcohol and plastic card only needed if the A173 clip doesn't fit. Programming cable: the owner's PS5 controller cable (USB-A to USB-C, carries data).
-- **LSM6DSO32 + Grove cable NOT ordered yet, but needed:** a tightly strapped full-power smash without a ball clipped at ±16 g (24 Dec 2026, seen by the owner, not recorded). Order by ~5 Jan 2027 so they arrive before 22 Jan. Electrokit had 2 sensors left on 24 Dec; the Berrybase cable is out of stock, so find another shop (SparkFun PRT-15109 or Adafruit 4528). Waiting for the owner/planner to confirm.
+- **LSM6DSO32 + Qwiic-Grove cable ordered (24 Dec 2026)** from Electrokit (Sweden), needed before 22 Jan. Reason: a tightly strapped full-power smash without a ball clipped at ±16 g (seen by the owner, not recorded). **Do not plug it straight into the Grove port when it arrives:** the 5 V check is done and SDA/SCL are pulled up to VIN, so it must be powered from 3.3 V (see the warning in §4). How to wire that for the wrist is still to be decided. No driver yet.
 - **Step 2 done (21 Dec 2026):** python works, repo + folders created, arduino-cli + M5Stack core 3.3.10 + M5Unified 0.3.1 installed, FQBN `m5stack:esp32:m5stack_sticks3`, `firmware/hello_sticks3` compiles, `ml/` uv project ready. Details in `docs/log.md`.
 - **Watch strap ordered (22 Dec 2026):** M5Stack Stick Watch Accessory Kit (A173). Test the fit with the StickS3 when both have arrived.
 - **Step 3 prep done (21 Dec 2026):** `firmware/imu_stream` (±16 g / ±2000 °/s set via BMI270 registers — M5Unified can't; 100 Hz hardware timer; peak |a| on screen, button A resets) compiles; `ml/tools/live_plot.py` (live plot, CLIP flag, save with `s`) tested on demo data; checklist in `docs/step3_clipping_test.md`.
-- **StickS3 arrived; step 3 sections A + B run (24 Dec 2026):** `imu_stream` uploaded (COM4). Measured: ±16 g / ±2000 °/s confirmed, 1.014 g at rest, 10.000 ms mean sample spacing, live plotter connected. Known issue: samples are missed while nothing reads the USB port (see `docs/log.md`).
-- **Current step:** step 3, section C — first smash clipped; still to do: check `late` on battery, read `max axis` for a few more smashes from the screen, order the LSM6DSO32. Flat tops get checked from a recording in step 4.
+- **StickS3 arrived; step 3 sections A + B run (24 Dec 2026):** `imu_stream` uploaded (COM4). Measured: ±16 g / ±2000 °/s confirmed, 1.014 g at rest, 10.000 ms mean sample spacing, live plotter connected. The missed samples while nothing read the USB port are fixed (28 Dec 2026).
+- **Unplugged recording works (28 Dec 2026):** button A starts/stops a recording at 100 Hz in PSRAM (max 5 min, lost on power-off); `ml/tools/get_recording.py` downloads it in checked blocks, saves the CSV and marks flat tops. Table test on battery passed: 71.2 s, 7121 samples, 0 late, no gaps, no restart when plugging in. Max gyro is tracked too (warning from 1950 dps).
+- **Current step:** step 3, section C — record 10 shadow swings and 10 full-power smashes without the cable, then read max axis, max gyro and flat tops.
 
 ## 13. Decision log
 
@@ -191,3 +201,6 @@ padel-shot-tracker/
 - 21 Dec 2026: BMI270 range set by writing its registers directly (M5Unified has no API and assumes ±8 g); accel values ×2 to correct the library's scaling. Sensor ODR 200 Hz, read at 100 Hz.
 - 24 Dec 2026: Clipping decision uses `max axis` (largest single-axis value), not `PEAK |a|`, because each axis clips separately at 16 g.
 - 24 Dec 2026: No swinging with the USB cable attached (unsafe). The clipping test runs on battery and is read from the device's screen.
+- 24 Dec 2026: LSM6DSO32 (±32 g) ordered, because a smash clipped the BMI270 at ±16 g.
+- 28 Dec 2026: Clipping test uses unplugged recordings in PSRAM, downloaded over USB afterwards.
+- 28 Dec 2026: LSM6DSO32 must be powered from 3.3 V (Hat2 pin 7), not from the 5 V Grove pin, because its SDA/SCL pull-ups go to VIN.

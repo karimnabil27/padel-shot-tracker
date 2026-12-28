@@ -2,9 +2,10 @@
 
 Goal: see the 6 IMU values live, and find out whether full-power smashes go past
 the BMI270's **±16 g** limit. If they do, the signal gets a **flat top** (it sticks at
-16 g), and we need the LSM6DSO32 backup sensor (±32 g) — order by **~5 Jan 2027**.
+16 g), and we need the LSM6DSO32 backup sensor (±32 g, ordered 24 Dec 2026).
 
-Tools: `firmware/imu_stream/` (sketch) and `ml/tools/live_plot.py` (plotter).
+Tools: `firmware/imu_stream/` (sketch), `ml/tools/live_plot.py` (live plotter, cable in) and
+`ml/tools/get_recording.py` (downloads and plots a recording made without the cable).
 
 ---
 
@@ -30,7 +31,7 @@ Tools: `firmware/imu_stream/` (sketch) and `ml/tools/live_plot.py` (plotter).
   - lying still on the table, `now |a|` reads **~1.00 g** (0.97–1.03 is fine).
     ~0.50 g or ~2.00 g means the ±16 g scaling is wrong — stop and report.
   - `late:` stays at **0** (it counts missed 10 ms samples).
-- [ ] Press **button A** (big front button): `PEAK |a|` goes back to ~1.
+- [x] Press **button A** (blue, on the front): recording starts. Press it again: it stops.
 
 ## B. Run the live plotter
 
@@ -60,27 +61,37 @@ hitting wrist**. Keep this orientation forever.
   screen and button A reachable.
 - [ ] Shake your wrist hard: the device must not slide or rattle.
 
-**Never swing with the USB cable attached.** It can catch, hit you or pull the laptop down. The device
-runs on its battery and shows the numbers on its own screen. Nothing is recorded, and the decision
-doesn't need a recording. Make sure nobody is in swing range.
+**Never swing with the USB cable attached.** The device records by itself on battery. Make sure nobody
+is in swing range.
 
-- [ ] **1. Battery check:** unplug the cable, leave the device on the table for 10 s and watch `late:`.
-  If it keeps climbing, samples are being missed: a CLIP still counts, but a `max axis` below 16 g
-  doesn't prove the smash stayed under the limit. Report it.
-- [ ] **2. Baseline — 10 shadow swings** (no ball, normal forehand / backhand / smash motions)
-  - press button A (blue, on the front), do the 10 swings, write down **`max axis`**.
-- [ ] **3. 10 full-power smashes** (as hard as in a match; with a ball if you are on court)
-  - press button A before **each** smash,
-  - after each one, write down **`max axis`** and whether `CLIP?` appeared.
+**How recording works**
+- Press button A: the peaks reset and recording starts (`REC` + seconds). Press again to stop. Maximum 5 minutes.
+- The screen then says `NOT DOWNLOADED - Don't power off!`. The recording is lost if the device powers off,
+  so don't double-click the power button (left side) and don't let the battery run empty.
+- Plug in USB and run this from the `ml/` folder. It saves the CSV and a plot to `data/raw/`:
+  ```powershell
+  uv run python tools/get_recording.py
+  ```
+- When the screen says `DOWNLOADED`, it is OK to power off or record again.
+- To delete a recording without downloading it, hold button A for 2 s.
 
-A **flat top** (2 or more samples in a row stuck at ~16.0 g on one axis) can only be seen in a recording.
-That comes later, when the device saves the data itself (step 4).
+- [x] **1. Table test (28 Dec 2026):** 71.2 s on battery, 7121 samples, 0 late, no gaps, checksums OK, no restart.
+- [ ] **2. Baseline — 10 shadow swings** in one recording (no ball, normal forehand / backhand / smash motions),
+  ~3 s between them. Download it.
+- [ ] **3. 10 full-power smashes** in one recording (as hard as in a match; with a ball if you are on court),
+  ~3 s between them. Download it.
+- [ ] **4. Read the result** for each recording: `Max axis`, `Max gyro` and `Flat tops`.
+  - a **flat top** = 2 or more samples in a row at the ±16 g limit on one axis (marked red in the plot),
+  - `Max gyro` from **1950 dps** gives a warning: the gyro limit is 2000 dps, and the LSM6DSO32 has the same limit.
 
 ## D. Decide
 
 Decide with **`max axis`**, not `PEAK |a|`. Each axis clips on its own at 16 g. `PEAK |a|` combines all
-three axes, so it can pass 16 g with no clipping (12 g on two axes gives |a| ≈ 17 g). The plotter's
+three axes, so it can pass 16 g with no clipping (12 g on two axes gives |a| ≈ 17 g). The live plotter's
 title shows peak |a| too, so don't use that number for the decision.
+
+**Decided on 24 Dec 2026:** a smash clipped, so the LSM6DSO32 is ordered. The recordings now show how often
+and how long the signal clips.
 
 | Result on the 10 full-power smashes | Meaning | Action (suggested — confirm with the planner) |
 |---|---|---|
@@ -90,7 +101,7 @@ title shows peak |a| too, so don't use that number for the decision.
 
 ## E. Report back
 
-- [ ] The `max axis` numbers from C.2 and C.3, and CLIP yes/no for each smash.
-- [ ] Did `late:` keep climbing on battery (C.1)?
+- [ ] `Max axis`, `Max gyro` and `Flat tops` for the recordings from C.2 and C.3.
+- [ ] The file names in `data/raw/` (git-ignored, so back them up).
 - [ ] Anything odd: wrong gravity reading, upload trouble.
 - [ ] Add a short note in `docs/log.md`.
