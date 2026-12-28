@@ -4,7 +4,7 @@ A wristband that recognises 7 padel shots — **forehand, backhand, forehand vol
 
 Worn on the hitting wrist, it reads motion at 100 Hz, detects the moment of each shot, classifies it in under 50 ms, shows it on its screen and sends match stats to a phone over Bluetooth.
 
-> **Status:** 🚧 early build — step 2 of 12 done (toolchain ready, first firmware compiles). Hardware arrives end of December 2026. Progress is logged in [`docs/log.md`](docs/log.md).
+> **Status:** 🚧 early build — step 3 of 12 done: the device records motion on the wrist without a cable, and the clipping test is finished. Next: data logger + battery test. No model yet. Progress is logged in [`docs/log.md`](docs/log.md).
 
 ---
 
@@ -29,7 +29,7 @@ flowchart LR
 | Part | Role |
 |---|---|
 | [M5StickS3](https://docs.m5stack.com/) (K150) | ESP32-S3, 8 MB flash, 8 MB PSRAM, BMI270 IMU (±16 g, ±2000 °/s), 250 mAh battery, 1.14" LCD, BLE + Wi-Fi |
-| Adafruit LSM6DSO32 *(only if needed)* | Backup accelerometer up to ±32 g, in case hard smashes clip the BMI270 |
+| Adafruit LSM6DSO32 *(ordered, backup)* | Accelerometer up to ±32 g. Version 1 uses the built-in BMI270; this is only for the case that too many smashes with a ball clip it |
 | M5Stack Stick Watch Accessory Kit (A173) + safety velcro strap | Watch strap mount in a **fixed orientation** on the back of the wrist — if the device slides, the data is ruined |
 
 ## Data and labelling
@@ -60,14 +60,25 @@ flowchart LR
 
 Expected hard cases: **volley vs backhand** and **bandeja vs smash** — similar swings look alike at the wrist. Results will report per-class precision/recall and a confusion matrix, including what didn't work.
 
+## Results so far
+
+**Clipping test (28 Dec 2026)** — does a full-power smash go past the sensor's ±16 g limit? Recorded on battery at 100 Hz, **without a ball**:
+
+| Recording | Max on one axis | Max rotation | Clipped | Missed samples |
+|---|---|---|---|---|
+| Practice swings | 3.77 g | 663 °/s | 0 | 0 |
+| 12 full-power smashes | **15.57 g** (limit 16) | **1744 °/s** (limit 2000) | 0 | 0 |
+
+The hardest smashes sit right at the limit: none of these 12 clipped, but one smash in an earlier, unrecorded try did. Smashes with a ball are still to be tested.
+
 ## Roadmap
 
 | # | Step | Status |
 |---|---|---|
 | 1 | Order hardware | ✅ |
 | 2 | Laptop setup (toolchain, first sketch compiles) | ✅ |
-| 3 | First contact + clipping test (10 full-power smashes vs ±16 g) | ⏳ next |
-| 4 | Data logger + battery test | |
+| 3 | First contact + clipping test (full-power smashes vs ±16 g) | ✅ |
+| 4 | Data logger + battery test | ⏳ next |
 | 5 | Collect + label data (100+ examples per shot type) | |
 | 6 | Automatic shot detection | |
 | 7 | Train baseline + 1D CNN on laptop | |
@@ -82,14 +93,19 @@ Expected hard cases: **volley vs backhand** and **bandeja vs smash** — similar
 ```
 padel-shot-tracker/
 ├── firmware/        # M5StickS3 code (Arduino, M5Unified)
-│   └── hello_sticks3/   # screen test + 6 IMU values as CSV at 100 Hz
-├── ml/              # Python (uv): loading, detection, training, evaluation
+│   ├── hello_sticks3/   # first test: screen + 6 IMU values as CSV
+│   └── imu_stream/      # live stream + recording without a cable (up to 5 min)
+├── ml/              # Python (uv); detection, training and evaluation come later
+│   └── tools/
+│       ├── live_plot.py      # live plot of the 6 values over USB
+│       └── get_recording.py  # download, check and plot a recording
 ├── data/
 │   ├── raw/         # session CSVs (git-ignored, backed up separately)
 │   └── labels/      # shot labels per session
 ├── app/             # phone app (later)
 └── docs/
-    └── log.md       # what was done at each step, with numbers
+    ├── log.md       # what was done at each step, with numbers
+    └── step3_clipping_test.md   # checklist for the clipping test
 ```
 
 ## Getting started
@@ -103,9 +119,9 @@ arduino-cli core install m5stack:esp32
 arduino-cli lib install M5Unified
 
 # compile
-arduino-cli compile --fqbn m5stack:esp32:m5stack_sticks3 firmware/hello_sticks3
+arduino-cli compile --fqbn m5stack:esp32:m5stack_sticks3 firmware/imu_stream
 # upload + watch the output (find the port with: arduino-cli board list)
-arduino-cli upload  -p COM5 --fqbn m5stack:esp32:m5stack_sticks3 firmware/hello_sticks3
+arduino-cli upload  -p COM5 --fqbn m5stack:esp32:m5stack_sticks3 firmware/imu_stream
 arduino-cli monitor -p COM5 -c baudrate=115200
 ```
 
@@ -114,7 +130,18 @@ arduino-cli monitor -p COM5 -c baudrate=115200
 ```powershell
 cd ml
 uv sync
-uv run python main.py
+uv run python tools/live_plot.py --demo     # simulated data, no device needed
+uv run python tools/live_plot.py            # live plot, device plugged in
+```
+
+**Record without a cable:**
+
+1. Press the blue button (A) to start and press it again to stop. The limit is 5 minutes.
+2. Plug in USB. Don't power the device off before the download, or the recording is lost.
+3. Download, check and plot it (saved to `data/raw/`):
+
+```powershell
+uv run python tools/get_recording.py
 ```
 
 ## Tech
