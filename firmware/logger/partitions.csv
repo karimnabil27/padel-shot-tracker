@@ -1,0 +1,8 @@
+# How the 8 MB of flash are divided for the logger (used automatically by the build).
+# One app slot only (no OTA = no wireless updates), so the log gets as much as possible.
+# 0xe000-0xffff stays empty: the upload tool always writes a small OTA file there.
+# Name,   Type, SubType, Offset,   Size
+nvs,      data, nvs,     0x9000,   0x5000,
+app,      app,  factory, 0x10000,  0xC0000,
+batt,     data, 0x41,    0xD0000,  0x2000,
+log,      data, 0x40,    0xD2000,  0x72E000,

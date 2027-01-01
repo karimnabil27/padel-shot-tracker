@@ -1,6 +1,6 @@
 # Padel Shot Tracker — Project Brief
 
-> This file is the shared memory for the project. Claude (chat) is the **planner** and Claude Code is the **coder**. Keep this file up to date: when a step is finished or a decision changes, update the "Status" and "Decision log" sections.
+> This file is the shared memory for the project. Claude (chat) is the **planner** and Claude Code is the **coding guide**: the owner writes all the code by hand (since 30 Dec 2026). Keep this file up to date: when a step is finished or a decision changes, update the "Status" and "Decision log" sections.
 
 ---
 
@@ -16,7 +16,7 @@
 ## 2. What we are building
 
 A wristband worn on the **hitting wrist** that:
-1. Reads motion data (accelerometer + gyroscope) at 100 Hz.
+1. Reads motion data (accelerometer + gyroscope) at 200 Hz.
 2. Detects the moment of each shot.
 3. Classifies the shot type with a small neural network **running on the device**.
 4. Shows the shot on the screen and sends stats to a phone app over Bluetooth.
@@ -28,9 +28,9 @@ Later candidates (after v1 works): split `BANDEJA` into bandeja vs víbora, `RUL
 
 | Who | Does what |
 |---|---|
-| **Owner** | Plays, records data, labels shots, runs tests, reports results back. |
+| **Owner** | Writes all the code by hand. Plays, records data, labels shots, runs tests, reports results back. |
 | **Claude (chat)** | The brain: plans each step, explains concepts, reviews results, decides next step, updates this brief. |
-| **Claude Code** | The coder: writes and runs firmware, Python scripts, the app; keeps the repo clean; reports what it did. |
+| **Claude Code** | The guide: explains each piece, gives hints, reviews and tests the owner's code. Does not write or edit code files unless the owner asks. |
 
 Rules:
 - **One step at a time.** Finish a step, report how it went (what worked, what failed, numbers), then plan the next one.
@@ -42,16 +42,14 @@ Rules:
 
 ## 4. Hardware
 
-| Item | Why | Where | Approx. price |
-|---|---|---|---|
-| **M5StickS3** (M5Stack, model **K150**) | Main device: ESP32-S3, 8 MB flash, 8 MB PSRAM, BMI270 IMU (±16 g, ±2000 °/s), 250 mAh battery, 1.14" LCD, Grove port, Bluetooth LE + Wi-Fi. Size 48 × 24 × 15 mm, 20 g, magnetic back. | Reichelt (in stock, 1–2 days): https://www.reichelt.com/de/en/shop/product/sticks3_esp32-s3_iot_development_kit-441238 · Amazon.de: https://www.amazon.de/dp/B0GT7N11B4 · OpenELAB (pre-order): https://openelab.io/products/m5sticks3-esp32s3-mini-iot-dev-kit | €25–29 |
-| **Adafruit LSM6DSO32** (STEMMA QT, product 4692) | Backup sensor: accelerometer up to **±32 g** (gyro still ±2000 °/s). Only used if the week-1 test shows clipping. | Electrokit: https://electrokit.com/en/rorelsegivare-6dof-lsm6dso32 | ~€12 |
-| **Qwiic/STEMMA QT ↔ Grove cable** (100 mm) | Connects the LSM6DSO32 to the StickS3 Grove port, no soldering. | Berrybase: https://www.berrybase.de/en/sparkfun-qwiic-grove-adapter-cable-100mm | ~€2 |
-| USB-C **data** cable | Programming + charging (not included with the StickS3). | — | — |
-| Velcro straps (15–20 mm) ×2, wrist sweatband | Mounting. | — | — |
-| **M5Stack Stick Watch Accessory Kit (A173)** | Official nylon watch strap + watch mount for the M5Stick series (ordered Dec 2026). | OpenELAB / TinyTronics | ~€4–6 |
-| 3M VHB tape (19 mm), old plastic card | Backup mounting plate if the A173 clip doesn't fit the StickS3 (see §5). | — | — |
-| Phone tripod with clamp | Filming sessions for labeling. | — | — |
+| Item | Why | Status |
+|---|---|---|
+| **M5StickS3** (M5Stack, model **K150**) | Main device: ESP32-S3, 8 MB flash, 8 MB PSRAM, BMI270 IMU (±16 g, ±2000 °/s), 250 mAh battery, 1.14" LCD, Grove port, Bluetooth LE + Wi-Fi. Size 48 × 24 × 15 mm, 20 g, magnetic back. | ✅ Have it, in use |
+| **Adafruit LSM6DSO32** (STEMMA QT, product 4692) | Backup sensor: accelerometer up to **±32 g** (gyro still ±2000 °/s). Not used in v1 (see the switching rule in §13). | ✅ Have it (30 Dec), unconnected backup |
+| **Qwiic/STEMMA QT ↔ Grove cable** (100 mm) | Would connect the LSM6DSO32. **Never plug it straight in, see the warning below.** | ✅ Have it (30 Dec), not in use |
+| USB-C **data** cable | Programming + charging. The owner's PS5 controller cable (USB-A to USB-C). | ✅ Have it |
+| **M5Stack Stick Watch Accessory Kit (A173)** | Official nylon watch strap + mount. This is the whole mount (§5). | ✅ Have it, in use |
+| Phone tripod with clamp | Filming sessions for labelling (needed from step 4b). | Not confirmed yet |
 
 Notes:
 - The older **M5StickC Plus2** (and its watch kit) is **discontinued**; StickS3 is its official successor.
@@ -66,37 +64,33 @@ Notes:
   - Before connecting: with nothing powered, measure VIN to SDA and VIN to SCL on the real board (about 10 kΩ expected), and with only the StickS3 on, confirm 3.3 V on the Hat2 pin labelled `3V3_L2`. Adafruit publishes one schematic for all boards in this guide and none specific to product 4692.
   - Sources: Adafruit guide "LSM6DSOX, ISM330DHC, & LSM6DSO32", `github.com/adafruit/Adafruit-LSM6DSOX-PCB`, M5Stack StickS3 schematic V0.6, ESP32-S3-PICO-1 datasheet table 3-4.
 
-## 5. Mounting (decided)
+## 5. Mounting (in use since 24 Dec 2026)
 
-- **Primary:** M5Stack Stick Watch Accessory Kit (A173). Check the fit on arrival: the StickS3 is 15 mm thick (older sticks 13.5 mm), so the clip may be tight. For padel, always add a narrow **safety velcro strap** over the device and wear it over a sweatband.
-- **Backup (if the A173 clip doesn't fit):** the plastic-plate method below.
-- **Do not** super-glue the device.
-- Cut a **64 × 32 mm plate** from an old plastic card. Two slits (strap width + 2 mm long, 3 mm wide, 4 mm from each short edge).
-- Clean with isopropyl alcohol; stick the StickS3 to the plate with **40 × 19 mm of 3M VHB tape**; leave USB-C, Grove port and buttons free. Cure 24 h (full strength ~72 h).
-- Thread the strap through the slits, wear over a sweatband, add a narrow **safety velcro strap** over the device.
-- **Fixed orientation forever** (e.g. USB-C toward the elbow, on the back of the hitting wrist). Changing orientation changes the data.
-- Removal: dental floss under the device, clean residue with alcohol.
+- **The M5Stack watch strap kit (A173) alone.** The StickS3 fits it and the owner finds it secure on the wrist. It was used for the 12 recorded full-power smashes. No velcro, sweatband, tape or plastic plate for now.
+- **Position: back of the hitting wrist, screen toward the hand, blue button and USB-C toward the elbow.** Same spot, same direction and same tightness in every session, for every player. Changing it changes the data.
+- **Before each session:** pull the strap tight and shake the wrist hard. If the device slides, tighten it before recording.
+- **Never swing with the USB cable attached.** Do not super-glue the device.
+- The LSM6DSO32 is not worn in v1. If it is ever used, the owner decides how to mount it.
 
 ## 6. Owner's laptop (Windows)
 
 - Arduino IDE, VS Code, Git installed.
 - Python **3.14.6** managed by **uv** (`~/.local/bin`). Only `python3.14` is on PATH; run `uv python install 3.14 --default` to get `python`.
 - Use **uv projects** for Python work (`uv init`, `uv add numpy pandas matplotlib torch ...`).
-- Firmware: Arduino IDE or PlatformIO with the **M5Unified** + **M5GFX** libraries (official StickS3 docs).
+- Firmware: **arduino-cli** with M5Stack core 3.3.10 + **M5Unified** 0.3.1, FQBN `m5stack:esp32:m5stack_sticks3`, port COM4 (can change after download mode).
 
 ## 7. Technical specification (v1)
 
 ### Data format
-- Sample rate: **record at 200 Hz** (decided 28 Dec 2026; the step 3 tests used 100 Hz), 6 channels: `ax, ay, az` (g), `gx, gy, gz` (°/s), stored as int16. Every 200 Hz sensor sample is read once (BMI270 FIFO), with nothing skipped. The first model uses data reduced to 100 Hz (low-pass filter first, then keep every 2nd sample); 200 Hz vs 100 Hz is compared in step 7.
+- Sample rate: **record at 200 Hz** (decided 28 Dec 2026; the step 3 tests used 100 Hz), 6 channels: `ax, ay, az` (g), `gx, gy, gz` (°/s), stored as int16. Every 200 Hz sensor sample is read once (BMI270 FIFO), with nothing skipped. This device really runs at about 202.5 Hz, so use `t_ms`, not a fixed 5 ms. The first model uses data reduced to 100 Hz (low-pass filter first, then keep every 2nd sample); 200 Hz vs 100 Hz is compared in step 7.
 - Session file: `data/raw/session_XX.csv` with columns
   `t_ms, ax, ay, az, gx, gy, gz, imu` (`imu` = `bmi270` or `lsm6dso32`).
-- Data rate at 200 Hz: 12 bytes per sample = 2.4 KB/s ≈ **8.6 MB per hour**. About 6 MB of free flash holds ~42 min uncompressed; a 90-min match needs 13 MB, so matches need lossless compression (difference + Rice coding took 100 Hz test recordings from 12 to about 3–7 bytes per sample).
+- Data rate at 200 Hz: 12 bytes per sample = 2.4 KB/s ≈ **8.6 MB per hour**. The logger has 7.18 MB of flash for recordings = **51 min** uncompressed (measured); a 90-min match needs 13 MB, so matches need lossless compression (difference + Rice coding took 100 Hz test recordings from 12 to about 3–7 bytes per sample).
 - Each session starts with a **sync tap**: 3 sharp taps on the device in front of the camera (visible on video and as 3 spikes) to align video and sensor time.
 - Filming: phone behind the owner, high (2–2.5 m) in a back corner of their half, whole half-court + net in frame, 1080p 60 fps, Do Not Disturb on.
 - Labels: `data/labels/session_XX_labels.csv` with columns
   `shot_time_ms, shot_type, notes` (time relative to the sync tap).
 - **Labelling tool (to build in step 5):** uses the sensor peaks to jump straight to each detected shot in the video; the owner presses one key per shot (F forehand, B backhand, V forehand volley, X backhand volley, S smash, L lob, D bandeja/víbora). U = unclear (mishit, hidden on video, not a real shot): kept in the file but excluded from training. Every detected shot gets exactly one key; a shot outside the 7 classes (e.g. rulo, bajada) gets the closest class (rulo → S, bajada → F or B) plus a note in the `notes` column. Rule: label more detail than the model needs; classes can always be merged later, but never split without relabelling. After the first model exists, the tool pre-fills its guess and the owner only confirms or corrects (model-assisted labelling); later, only low-confidence shots need checking.
-- Sweatband can go **over** the device for data-collection sessions (no screen needed); for the clipping test the screen and button A must stay reachable.
 - **Data collection plan:** (1) start with 1–2 **drill sessions** (50–100 of each shot in blocks, varied positions/speeds; label a whole block at once, mark mishits U) to get a first model fast; (2) then mostly **real matches**, which must make up most of the dataset; (3) always report accuracy on an **unseen match**, never on drills. Compare drill vs match accuracy in the results (domain shift).
 - **Multiple players:** after the first model works, record 1–2 friends (with their consent; use 'Player 2' etc. in the public repo). Same wrist position and orientation. Note handedness (left-handers = mirrored motion). Honest generalisation test: train on owner + player A, test on player B.
 - Keep a `data/sessions.md` with date, court, partner, duration, notes.
@@ -113,7 +107,7 @@ Notes:
 - Target: **~85%+ accuracy on a session the model has never seen** (similar wrist-sensor research reports ~88–91%).
 
 ### On-device
-- Quantize to **int8** (TFLite Micro or ESP-DL), target model size **< 100 KB**, prediction **< 50 ms** after impact, sensor keeps sampling at 100 Hz.
+- Quantize to **int8** (TFLite Micro or ESP-DL), target model size **< 100 KB**, prediction **< 50 ms** after impact, sensor keeps sampling at 200 Hz.
 - Show the predicted shot on the LCD.
 
 ### Phone app
@@ -124,10 +118,10 @@ Notes:
 
 | # | Step | When | Done when |
 |---|---|---|---|
-| 1 | Order hardware | now | Everything ordered, delivery before 22 Jan |
-| 2 | Laptop setup | while waiting | Arduino/PlatformIO + M5Unified compile a blank sketch; uv Python project created |
-| 3 | First contact + clipping test | week 1 | Live plot of 6 values; 10 full-power smashes checked for flat tops at ±16 g → decide if LSM6DSO32 is needed |
-| 4 | Data logger + battery test | weeks 3–4 | A full session saved to CSV; battery lasts a 90-min match (else: screen off / log locally / extra battery) |
+| 1 | Order hardware | ✅ done | Everything ordered, delivery before 22 Jan |
+| 2 | Laptop setup | ✅ done | Arduino/PlatformIO + M5Unified compile a blank sketch; uv Python project created |
+| 3 | First contact + clipping test | ✅ done 28 Dec | Live plot of 6 values; 10 full-power smashes checked for flat tops at ±16 g → decide if LSM6DSO32 is needed |
+| 4 | Data logger + battery test (4a home, 4b court) | **now** | A full session saved to CSV; battery lasts a 90-min match (else: screen off / log locally / extra battery) |
 | 5 | Collect + label data | month 2 | 100+ examples per shot type from several sessions, labeled via video |
 | 6 | Shot detection | month 3 | Windows cut automatically, checked against labels |
 | 7 | Train model on laptop | month 3 | Baseline + 1D CNN trained, results logged |
@@ -155,7 +149,7 @@ padel-shot-tracker/
 ├── CLAUDE.md            # this file
 ├── firmware/            # StickS3 code (Arduino/PlatformIO)
 ├── data/
-│   ├── raw/             # session CSVs (not huge; consider git-lfs or .gitignore)
+│   ├── raw/             # session CSVs (git-ignored, backed up separately)
 │   ├── labels/
 │   └── sessions.md
 ├── ml/                  # uv project: loading, detection, training, evaluation
@@ -167,30 +161,28 @@ padel-shot-tracker/
 
 ## 11. Open risks
 
-- **Clipping:** BMI270 tops out at ±16 g; hard smashes may exceed it → LSM6DSO32 backup (accelerometer only; gyro still ±2000 °/s).
-- **Battery:** 250 mAh may not last a full match with streaming.
+- **Clipping:** the hardest smashes sit right at the BMI270's ±16 g limit, and ball contact is still untested. A few clipped samples are accepted and counted; the LSM6DSO32 is the backup (rule in §13).
+- **Battery:** 9 h 19 min while logging with the screen off (step 4a), far above 90 min. Measure again once Bluetooth and the model run.
+- **Storage:** a recording can be at most 51 min, so a full match doesn't fit yet (compression or a half-time download).
 - **Similar shots** (volley/backhand, bandeja/víbora vs smash) are hard to separate from the wrist.
 - **Generalisation:** model must work on new sessions and ideally other players → collect varied data.
-- **Mount slipping** corrupts data → VHB plate + safety strap + sweatband, fixed orientation.
+- **Mount slipping** corrupts data → tight strap, shake test before each session, fixed orientation (§5).
 
 ## 12. Status
 
-- **Step 1 done (21 Dec 2026):** M5StickS3 ordered from Amazon, arriving ~29 Dec. Still to buy locally: 1 narrow velcro strap (15–20 mm) and a wrist sweatband. VHB tape, alcohol and plastic card only needed if the A173 clip doesn't fit. Programming cable: the owner's PS5 controller cable (USB-A to USB-C, carries data).
-- **LSM6DSO32 + Qwiic-Grove cable ordered (24 Dec 2026)** from Electrokit (Sweden), needed before 22 Jan. Reason: a tightly strapped full-power smash without a ball clipped at ±16 g (seen by the owner, not recorded). **Do not plug it straight into the Grove port when it arrives:** the 5 V check is done and SDA/SCL are pulled up to VIN, so it must be powered from 3.3 V (see the warning in §4). How to wire that for the wrist is still to be decided. No driver yet.
-- **Step 2 done (21 Dec 2026):** python works, repo + folders created, arduino-cli + M5Stack core 3.3.10 + M5Unified 0.3.1 installed, FQBN `m5stack:esp32:m5stack_sticks3`, `firmware/hello_sticks3` compiles, `ml/` uv project ready. Details in `docs/log.md`.
-- **Watch strap ordered (22 Dec 2026):** M5Stack Stick Watch Accessory Kit (A173). Test the fit with the StickS3 when both have arrived.
-- **Step 3 prep done (21 Dec 2026):** `firmware/imu_stream` (±16 g / ±2000 °/s set via BMI270 registers — M5Unified can't; 100 Hz hardware timer; peak |a| on screen, button A resets) compiles; `ml/tools/live_plot.py` (live plot, CLIP flag, save with `s`) tested on demo data; checklist in `docs/step3_clipping_test.md`.
-- **StickS3 arrived; step 3 sections A + B run (24 Dec 2026):** `imu_stream` uploaded (COM4). Measured: ±16 g / ±2000 °/s confirmed, 1.014 g at rest, 10.000 ms mean sample spacing, live plotter connected. The missed samples while nothing read the USB port are fixed (28 Dec 2026).
-- **Unplugged recording works (28 Dec 2026):** button A starts/stops a recording at 100 Hz in PSRAM (max 5 min, lost on power-off); `ml/tools/get_recording.py` downloads it in checked blocks, saves the CSV and marks flat tops. Table test on battery passed: 71.2 s, 7121 samples, 0 late, no gaps, no restart when plugging in. Max gyro is tracked too (warning from 1950 dps).
-- **Clipping test recorded (28 Dec 2026):** 12 full-power smashes, max axis 15.57 g, max gyro 1744 dps, no flat tops. One smash on 24 Dec did clip (`CLIP?` on screen, confirmed by the owner). So the hardest smashes are right at the ±16 g limit. Details in `docs/log.md`.
-- **Step 3 closed (28 Dec 2026).** Planner checked the raw files: 0 late, no gaps, max axis 15.57 g, no flat tops. All swings were without a ball.
-- **Current step: step 4a, data logger + battery test at home** (no court needed):
+(Details and numbers for every finished step are in `docs/log.md`.)
+
+- **Step 1, hardware (done):** StickS3 and watch strap have arrived and are in use. The LSM6DSO32 and its cable arrived on 30 Dec 2026. They stay unconnected in v1.
+- **Step 2, laptop setup (done 21 Dec 2026).**
+- **Step 3, first contact + clipping test (closed 28 Dec 2026):** sensor ranges and gravity check correct; recording on battery works at 100 Hz with 0 late samples and no gaps (max 5 min, lost on power-off). 12 full-power smashes without a ball: max axis 15.57 g, max gyro 1744 dps, no flat tops. One earlier, unrecorded smash (24 Dec) did clip.
+- **Step 4a, data logger + battery test at home (tests passed 1 Jan 2027).** What was asked:
   1. Read the BMI270 through its FIFO at 200 Hz, ±16 g / ±2000 °/s. The FIFO also covers the pauses while flash is being written.
   2. Log to flash, so a recording survives a power-off. Custom partition with as much data space as possible (no OTA). Save in blocks with a checksum, so a crash loses at most ~2 s.
   3. Screen off while recording (button A wakes it briefly); log battery voltage once a minute.
   4. Download tool: same CSV format, plus the measured sample rate, missing samples and clipped samples per axis.
   5. **Done when:** a 40-min recording on battery has 0 missing samples, survives a power-off and downloads with checksums OK; and a run from full charge until empty gives the battery life (target ≥ 90 min).
-- **Next: step 4b, first ball session on court** (short: ~10 of each shot + 10 full smashes, 3 sync taps at the start and end, filmed). It answers the clipping question with ball contact.
+  - **Result:** 51.1-min recording on battery (`test_20261229_0109`): 621,244 samples at 202.5 Hz, 0 missing, 0 clipped, downloaded after a power-off with all checksums OK. Full charge until empty: **9 h 19 min**. `firmware/logger` + `ml/tools/get_log.py`; the owner wrote `ml/tools/start_battery_test.py` and the `charging=` status field.
+- **Next (planner to start it): step 4b, first ball session on court** (short: ~10 of each shot + 10 full smashes, 3 sync taps at the start and end, filmed). It answers the clipping question with ball contact.
 
 ## 13. Decision log
 
@@ -215,3 +207,6 @@ padel-shot-tracker/
 - 28 Dec 2026: **The built-in BMI270 is the v1 sensor; data collection does not wait for the LSM6DSO32.** All v1 data comes from one sensor. The LSM6DSO32 stays unconnected as a backup: a loose 3.3 V wire won't hold in play, and a reliable one means soldering.
 - 28 Dec 2026: Rule for switching sensor, decided after step 4b and before the main data collection: only if more than 1 in 10 smashes has 3 or more samples in a row at the limit on one axis. One or two clipped samples are accepted and counted.
 - 28 Dec 2026: Record at 200 Hz instead of 100 Hz. Keeping only every 2nd sample of the 100 Hz smashes lowered the biggest peak from 15.6 to 11.3 g, so peak heights depend on the sample rate. 200 Hz can be reduced later, but 100 Hz can't be increased.
+- 29 Dec 2026: Mount = A173 watch strap alone. It holds the StickS3 securely, so the velcro, sweatband and VHB plate are dropped (this replaces the earlier mount decisions above).
+- 30 Dec 2026: **The owner writes all code by hand; Claude Code guides and reviews** (replaces "Claude Code codes" above). Code written before this date was written by Claude Code.
+- 1 Jan 2027: No compression yet, because 40 min fits (51 min measured). It is needed, or a download at half time, before recording full matches.

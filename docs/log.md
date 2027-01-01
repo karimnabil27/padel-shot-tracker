@@ -211,3 +211,45 @@ Max axis of each smash (g): 10.4, 10.5, 10.9, 11.4, 15.6, 10.7, 12.2, 12.1, 13.3
 ### Next
 Planner: close step 3 and decide (1) whether to start collecting data with the built-in sensor while waiting for the LSM6DSO32, and
 (2) how to wire 3.3 V to it.
+
+---
+
+## 2027-01-01 — Step 4a: data logger + battery test (passed)
+
+### What was done
+1. **`firmware/logger`** (new sketch, `imu_stream` unchanged). Reads the BMI270 through its FIFO at 200 Hz (±16 g / ±2000 °/s) and writes
+   blocks of 338 samples with a checksum to flash, about one every 1.7 s. Screen off while recording, battery voltage once a minute.
+2. **Flash layout** (`partitions.csv`): 768 KB for the program, 8 KB for the battery log, **7.18 MB for recordings = 51 min**. No OTA.
+3. **`ml/tools/get_log.py`** downloads the blocks, checks them, and saves the CSV, the battery log and a plot. It reports the real sample
+   rate, missing samples and clipped samples per axis.
+4. **`ml/tools/start_battery_test.py`**, written by the owner: shows the battery voltage and charging status, then starts the battery test.
+   The owner also added `charging=` to the logger's status line.
+
+### Results
+| Test | Length | Samples | Sample rate | Missing | Checksums |
+|---|---|---|---|---|---|
+| Short test on battery + power-off (`test_20261228_2036`) | 3 min 12 s | 38,858 | 202.50 Hz | 0 | 115 of 115 blocks OK |
+| **Long test on battery + power-off** (`test_20261229_0109`) | **51 min 7.5 s** (stopped by itself, storage full) | 621,244 | 202.52 Hz | **0** | 1838 of 1838 OK |
+| **Full charge until empty** (`test_20270101_1523`, last 51 min kept) | **9 h 19 min** | 6,795,490 recorded | 202.54 Hz | 0 in the last 51 min | 1838 of 1838 OK |
+
+**Battery life: 9 h 19 min** (target: 90 min). Voltage: 4.14 V at the start, 3.86 V after 4 h, 3.51 V after 8 h, 2.94 V in the last block.
+
+Also checked:
+- Restart in the middle of a recording: 7098 of at least 7112 samples kept, 0 damaged.
+- A deliberate 1.5 s pause: all 173 missing samples were found by the download tool.
+- Storage full (with a small test version): a normal recording stops and keeps its data, the battery test overwrites its oldest data.
+
+### Good to know
+- **The battery run was on a table**, with the screen off and no Bluetooth or model running. The finished wristband will use more power.
+- The battery test only keeps the last 51 minutes, so missing samples before that can't be checked. The battery log holds 8.5 h; the total
+  length comes from the sample counter in the last block.
+- The real sample rate is about 202.5 Hz, not exactly 200. Use the time column, don't assume 5 ms per sample.
+- The logger stores raw sensor values without an offset correction, so the gyro does not read exactly 0 at rest (at most about 1 dps).
+- Charging: the charger stops at about 4.14 V. With the device switched on, the battery then drained slowly although USB was connected.
+  So charge it switched off, or check the voltage before a session.
+
+### Open point for the planner
+Battery is no longer the limit, **storage is: 51 minutes**. Enough for step 4b, but a 90-min match needs compression or a download at half time.
+
+### Next
+Step 4b, first ball session on court.
